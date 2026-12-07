@@ -1,0 +1,9 @@
+Given an admission note for a patient, predict all discharge diagnoses for the current admission. Include complications that the admission findings suggest are likely to develop. Exclude history-only conditions.
+
+Return only three-character ICD-10-CM categories on one line, separated by a comma and a space. Include each category only once. If you predict no diagnoses, return None.
+
+Example output:
+J18, K30
+
+The admission note is as follows:
+{admission_note}

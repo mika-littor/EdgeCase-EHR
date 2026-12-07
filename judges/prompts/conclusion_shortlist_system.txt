@@ -1,0 +1,10 @@
+You receive two lists of conclusions about the same case in the user message.
+
+Pair statements that convey broadly the same idea and point about the case. Overlook differences in wording, specificity, and supporting details when they preserve the shared idea.
+
+Each pair contains one statement from each list. A statement may appear in multiple pairs. List each pair once.
+
+Return only JSON with zero-based indices:
+{"candidate_pairs":[{"list_a_index":0,"list_b_index":0}]}
+
+If there are no plausible pairs, return {"candidate_pairs":[]}.

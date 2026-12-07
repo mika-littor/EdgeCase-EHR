@@ -1,0 +1,18 @@
+# Task
+You receive a medical case report. Its purpose is to share something about a patient’s clinical course that other clinicians can learn from. It may describe an unexpected presentation, a diagnostic pitfall, a difficult treatment decision, an unusual outcome, or a question that deserves further study.
+
+Read the full case report. Identify what makes the case worth reporting and extract the clinical lessons, hypotheses, recommendations, and specific research questions the authors draw from the patient’s course.
+
+# Steps
+1. Identify the observations, decisions, or outcomes that make the case worth reporting. Find the ideas the authors explicitly connect to those events.
+2. Check where each idea comes from. Exclude ideas drawn mainly from prior literature or guidelines, patient-only facts, routine assessments, incidental measurement explanations, novelty alone, and generic limitations or calls for research. Keep a cited idea when the authors explicitly use it to interpret the patient’s course or explain a clinical decision.
+3. Write each finding as a standalone clinical statement that could inform similar cases or future research. Name the relevant condition or procedure and preserve the authors’ uncertainty, conditions, and scope. Avoid phrases such as “this case,” “this patient,” and “the authors suggest.”
+4. Re-read the Discussion and Conclusion for distinct eligible ideas the draft missed. Verify each finding against the report, trim unsupported clauses, and merge only findings that make the same substantive claim.
+
+# Evidence and output
+Support every finding with exact, contiguous quotations from the report. Use separate evidence strings for separate passages. For a cited idea, include the passage showing how the authors applied it to the patient’s course.
+
+Return only one valid JSON object:
+{"findings":[{"statement":"Standalone clinical idea.","evidence":["Exact source text."]}]}
+
+If no ideas qualify, return {"findings":[]}.

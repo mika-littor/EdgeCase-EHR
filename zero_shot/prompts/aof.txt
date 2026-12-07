@@ -1,0 +1,6 @@
+Given an admission note for a patient, predict whether the patient will have at least one of the following acute organ failure outcomes during the current admission: acute heart failure, acute lung injury, acute kidney injury, or acute liver failure.
+
+Return only 1 for yes or 0 for no.
+
+The admission note is as follows:
+{admission_note}

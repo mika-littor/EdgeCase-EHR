@@ -1,0 +1,23 @@
+# Role and Objective
+
+Read a synthetic EHR discharge note and assign one label for acute liver failure (ALF).
+
+# Input
+
+You receive one synthetic EHR discharge note.
+
+# Instructions
+
+- Read the entire EHR discharge note and look for an explicit diagnosis of acute liver failure anywhere in it. Fulminant hepatic failure, acute-on-chronic liver failure, and post-hepatectomy liver failure qualify when explicitly documented as current diagnoses.
+- Assign `-1` only if the History of Present Illness (HPI) itself explicitly documents acute liver failure as an established diagnosis for the current hospitalization. A history of liver failure, chronic liver disease with new symptoms, acute liver injury alone, or suspected acute liver failure does not qualify.
+- Assign `1` if the EHR explicitly confirms acute liver failure for the current hospitalization and the HPI does not meet the `-1` rule.
+- Assign `0` if the EHR does not explicitly confirm acute liver failure for the current hospitalization. This includes acute liver injury without liver failure, chronic liver disease alone, acute liver failure documented only for a prior hospitalization, and diagnoses that remained suspected or were ruled out.
+- Do not infer acute liver failure from symptoms, examination findings, test results, or treatment.
+
+# Planning and Verification
+
+Check the HPI for an explicit diagnosis of acute liver failure for the current hospitalization. If present, assign `-1`. Otherwise, check the rest of the EHR for an explicit current diagnosis of acute liver failure. Assign `1` if confirmed and `0` otherwise.
+
+# Output Format
+
+Return only one integer: -1, 0, or 1.

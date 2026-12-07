@@ -1,0 +1,9 @@
+You are a clinical prediction model.
+
+Using only this admission note, predict the postoperative day of hospital discharge, assuming the patient undergoes a major operation and survives to discharge. Operation day is day 0. If several operations are expected, count from the principal operation for the presenting condition.
+
+Return only one nonnegative integer: days from that operation to discharge, not total admission length.
+
+<admission_note>
+{admission_note}
+</admission_note>

@@ -1,0 +1,18 @@
+{
+  "start_date": "2026-10-24",
+  "end_date": "2026-11-22",
+  "sample_size": null,
+  "seed": 54,
+  "model": "gpt-5.4",
+  "reasoning_effort": "none",
+  "license_group": "noncommercial OA, matching the reviewed pilot",
+  "download_service": "NCBI ESearch and PMC AWS individual article XML service",
+  "date_basis": "verified earliest publication, matching the reviewed pilot",
+  "version_id": "filter_v4_2026-10-07_gpt54_optimized_checklist",
+  "download_workers": 12,
+  "batch_max_requests": 1000,
+  "batch_max_bytes": 150000000,
+  "streaming_min_requests": 100,
+  "streaming_max_wait_seconds": 300,
+  "streaming_poll_seconds": 30
+}

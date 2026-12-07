@@ -1,0 +1,19 @@
+Task
+Read the History of Present Illness and Brief Hospital Course from the discharge summary. Determine whether the patient underwent any surgery during the current hospital admission.
+
+Labeling rules
+- Count both major and minor surgeries.
+- Count only surgeries documented as having been performed during the current admission. Exclude past surgeries, cancelled surgeries, and plans without evidence that surgery took place.
+- Exclude nonsurgical procedures, even if invasive.
+- If the documentation is unclear about whether a qualifying surgery occurred during this admission, return 0.
+
+Positive examples
+Appendectomy, laser eye surgery, hip replacement, and craniectomy.
+
+Negative examples
+Gastroscopy or central line insertion alone.
+
+Output format
+Return only one integer.
+1 = At least one qualifying surgery was performed during the current admission.
+0 = No qualifying surgery is documented during the current admission.

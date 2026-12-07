@@ -1,0 +1,19 @@
+{
+  "reasoning_effort": "none",
+  "detection_temperature": 0.7,
+  "max_completion_tokens": 10000,
+  "endpoint": "/v1/chat/completions",
+  "completion_window": "24h",
+  "batch_max_requests": 500,
+  "batch_max_bytes": 150000000,
+  "max_recovery_attempts": 2,
+  "worker_interval_seconds": 300,
+  "cohort_name": "gpt54_consensus15659",
+  "cohort": {
+    "model": "gpt-5.4",
+    "expected_response_model": "gpt-5.4-2026-03-05",
+    "audits": 5,
+    "threshold": 3
+  },
+  "format_recovery": false
+}

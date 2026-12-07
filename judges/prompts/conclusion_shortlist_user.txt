@@ -1,0 +1,5 @@
+List A:
+{{LIST_A}}
+
+List B:
+{{LIST_B}}

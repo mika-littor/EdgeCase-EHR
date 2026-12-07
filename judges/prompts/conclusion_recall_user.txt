@@ -1,0 +1,5 @@
+Gold statement:
+{{gold_statement}}
+
+Predicted statements:
+{{predicted_statements}}

@@ -1,0 +1,23 @@
+Compare the predicted and gold diagnoses for the same patient and hospital admission.
+
+Accept synonyms, equivalent clinical meanings, or clinically compatible diagnoses within the same three-character ICD-10-CM category. Do not guess when the meaning is unclear.
+
+Match as many valid pairs as possible, using each diagnosis only once.
+
+Return only a JSON object:
+{
+  "predicted_matches": [],
+  "gold_matches": []
+}
+
+Fill each array with one integer per diagnosis, preserving the original input order:
+- 1 = matched to a diagnosis in the other list.
+- 0 = unmatched.
+
+Each array must have the same length as its input list. Both arrays must contain the same number of 1s. For an empty list, return [].
+
+Gold diagnoses:
+{{gold_diagnoses}}
+
+Predicted diagnoses:
+{{predicted_diagnoses}}

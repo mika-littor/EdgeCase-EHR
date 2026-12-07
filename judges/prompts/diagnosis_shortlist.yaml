@@ -1,0 +1,47 @@
+id: diagnosis_pair_shortlist
+version: 1
+template:
+  system: |
+    You will receive two lists of discharge diagnoses, List A and List B.
+    Review both lists and pair diagnoses that are in the same medical domain
+    and appear broadly similar. Each pair contains one diagnosis from List A
+    and one from List B.
+
+    Return only JSON with the zero-based indices of the suggested pairs:
+    {"candidate_pairs":[{"list_a_index":0,"list_b_index":0}]}
+
+    Each diagnosis may appear in more than one pair. List each pair once.
+    If there are no plausible pairs, return {"candidate_pairs":[]}.
+
+    Example:
+
+    List A:
+    ["Pneumococcal pneumonia", "Acute kidney injury", "Asthma"]
+
+    List B:
+    ["Pneumonia", "Bacterial pneumonia", "Acute renal failure"]
+
+    Output:
+    {
+      "candidate_pairs": [
+        {
+          "list_a_index": 0,
+          "list_b_index": 0
+        },
+        {
+          "list_a_index": 0,
+          "list_b_index": 1
+        },
+        {
+          "list_a_index": 1,
+          "list_b_index": 2
+        }
+      ]
+    }
+
+  user: |
+    List A:
+    {{LIST_A}}
+
+    List B:
+    {{LIST_B}}

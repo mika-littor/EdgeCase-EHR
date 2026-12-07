@@ -1,0 +1,10 @@
+Task
+Read the History of Present Illness and Brief Hospital Course from the discharge summary. Determine whether the patient underwent surgery before discharge from the current admission. Count only surgeries usually performed in an operating room. Exclude nonsurgical procedures, even if performed in an operating room.
+
+Labeling rules
+- Judge whether a surgery qualifies based on the type of surgery and the approach described. The note does not need to state where it was performed.
+- Exclude surgeries from prior admissions and surgeries that were cancelled or only planned.
+- Return 0 if the note does not establish that a qualifying surgery took place during the current admission.
+
+Output format
+Return only 1 if the patient underwent at least one qualifying surgery, or 0 otherwise.

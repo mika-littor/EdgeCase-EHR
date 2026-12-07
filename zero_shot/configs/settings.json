@@ -1,0 +1,193 @@
+{
+  "caps": {
+    "icd_codes": 3072,
+    "diagnosis_text": 16384,
+    "major_surgery": 2048,
+    "mortality": 2048,
+    "ahf": 2048,
+    "ali": 2048,
+    "aki": 2048,
+    "alf": 2048,
+    "aof": 2048,
+    "sepsis": 2048,
+    "pod_all": 8192,
+    "pod_positive": 8192
+  },
+  "settings": {
+    "gpt-5.4:none": {
+      "provider": "openai",
+      "model": "gpt-5.4",
+      "effort": "none"
+    },
+    "gpt-5.4-mini:none": {
+      "provider": "openai",
+      "model": "gpt-5.4-mini",
+      "effort": "none"
+    },
+    "gpt-5.4-nano:none": {
+      "provider": "openai",
+      "model": "gpt-5.4-nano",
+      "effort": "none"
+    },
+    "gpt-6.1-sol:low": {
+      "provider": "openai",
+      "model": "gpt-6.1-sol",
+      "effort": "low"
+    },
+    "gpt-6.1-terra:none": {
+      "provider": "openai",
+      "model": "gpt-6.1-terra",
+      "effort": "none"
+    },
+    "gpt-6-luna:none": {
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "effort": "none"
+    },
+    "gpt-6.2-sol:low": {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "low"
+    },
+    "gpt-6.2-sol:medium": {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
+    },
+    "claude-sonnet-5:off": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5",
+      "effort": "off"
+    },
+    "claude-sonnet-5:medium": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5",
+      "effort": "medium"
+    },
+    "claude-opus-4-7:off": {
+      "provider": "anthropic",
+      "model": "claude-opus-4-7",
+      "effort": "off"
+    },
+    "claude-opus-4-8:off": {
+      "provider": "anthropic",
+      "model": "claude-opus-4-8",
+      "effort": "off"
+    },
+    "claude-opus-4-8:medium": {
+      "provider": "anthropic",
+      "model": "claude-opus-4-8",
+      "effort": "medium"
+    },
+    "google/gemma-4-31B-it:on": {
+      "provider": "gpu",
+      "model": "google/gemma-4-31B-it",
+      "model_key": "google_gemma_4_31b_it",
+      "effort": "on",
+      "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+      "seed": 54,
+      "do_sample": true,
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "num_return_sequences": 1,
+      "kind": "gemma",
+      "dtype": "bfloat16",
+      "caps": {
+        "icd_codes": 3072,
+        "diagnosis_text": 16384,
+        "major_surgery": 2048,
+        "mortality": 2048,
+        "ahf": 2048,
+        "ali": 2048,
+        "aki": 2048,
+        "alf": 2048,
+        "sepsis": 2048,
+        "pod_all": 8192,
+        "pod_positive": 8192
+      }
+    },
+    "google/gemma-4-31B-it:off": {
+      "provider": "gpu",
+      "model": "google/gemma-4-31B-it",
+      "model_key": "google_gemma_4_31b_it",
+      "effort": "off",
+      "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+      "seed": 54,
+      "do_sample": true,
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "num_return_sequences": 1,
+      "kind": "gemma",
+      "dtype": "bfloat16",
+      "caps": {
+        "icd_codes": 3072,
+        "diagnosis_text": 16384,
+        "major_surgery": 2048,
+        "mortality": 2048,
+        "ahf": 2048,
+        "ali": 2048,
+        "aki": 2048,
+        "alf": 2048,
+        "sepsis": 2048,
+        "pod_all": 8192,
+        "pod_positive": 8192
+      }
+    },
+    "google/medgemma-27b-text-it:greedy": {
+      "provider": "gpu",
+      "model": "google/medgemma-27b-text-it",
+      "model_key": "google_medgemma_27b_text_it",
+      "effort": "greedy",
+      "revision": "5b667cf2ddcf064085bc90952edb35a0edbfb79c",
+      "seed": 54,
+      "do_sample": false,
+      "temperature": null,
+      "top_p": null,
+      "kind": "causal",
+      "dtype": "bfloat16",
+      "caps": {
+        "icd_codes": 65536,
+        "diagnosis_text": 16384,
+        "major_surgery": 2048,
+        "mortality": 2048,
+        "ahf": 2048,
+        "ali": 2048,
+        "aki": 2048,
+        "alf": 2048,
+        "sepsis": 2048,
+        "pod_all": 2048,
+        "pod_positive": 2048
+      }
+    },
+    "Qwen/Qwen2.5-72B-Instruct:greedy": {
+      "provider": "gpu",
+      "model": "Qwen/Qwen2.5-72B-Instruct",
+      "model_key": "qwen_qwen2_5_72b_instruct",
+      "effort": "greedy",
+      "revision": "495f39366efef23836d0cfae4fbe635880d2be31",
+      "seed": 54,
+      "do_sample": false,
+      "temperature": null,
+      "top_p": null,
+      "kind": "causal",
+      "dtype": "bfloat16",
+      "caps": {
+        "icd_codes": 30720,
+        "diagnosis_text": 16384,
+        "major_surgery": 2048,
+        "mortality": 2048,
+        "ahf": 2048,
+        "ali": 2048,
+        "aki": 2048,
+        "alf": 2048,
+        "sepsis": 2048,
+        "pod_all": 2048,
+        "pod_positive": 2048
+      }
+    }
+  },
+  "anthropic_version": "2026-10-21",
+  "batch_max_requests": 1000,
+  "batch_max_bytes": 80000000,
+  "completion_window": "24h"
+}

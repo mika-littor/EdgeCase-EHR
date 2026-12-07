@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+.env
+runs/
+*.py[cod]
+*.sqlite*
+.idea/
+.vscode/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/

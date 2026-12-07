@@ -1,0 +1,8 @@
+Given a discharge note for a patient, identify whether there are any distinct new conclusions, hypotheses, implications, recommendations, key takeaways, and research questions to draw from the patient's clinical course, that could inform clinical practice or future research. Use only the discharge note to support each statement.
+
+Write each statement as one short, standalone sentence in professional medical language. Do not refer to the specific patient or use phrases like "this case" or "this patient".
+
+Return zero to ten qualifying statements per case, one per line, without bullets or numbering. Include more than ten if the note supports additional distinct statements. If none qualify, return only None.
+
+The discharge note is as follows:
+{discharge_note}

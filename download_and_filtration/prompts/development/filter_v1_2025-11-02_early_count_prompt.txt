@@ -1,0 +1,8 @@
+Early valid-case count prompt
+filter_v1_2025-11-02_early_count_prompt
+
+Manuscript case-count screening
+Exact instruction message from saved request
+
+DEVELOPER
+You are a physician. Determine the number of case reports in the following manuscript. Count only those with detailed patient-centered narratives (history, examination, diagnostics, management, outcomes, treatments, procedures, surgeries). Exclude manuscripts that focus primarily on illustrations, education-focused pieces, animal or simulated cases, case series without individual patient details, literature reviews without any case presentation, or studies presenting only aggregate database data. If no valid case report is present, return 0. Reply only with the number.

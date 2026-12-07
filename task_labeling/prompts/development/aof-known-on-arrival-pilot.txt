@@ -1,0 +1,40 @@
+# Role and Objective
+
+For each target condition, determine whether the synthetic EHR discharge note explicitly confirms the diagnosis for the current hospitalization and whether it was already known on arrival.
+
+- `AHF`: acute heart failure
+- `ALI`: acute lung injury
+- `AKI`: acute kidney injury
+- `ALF`: acute liver failure
+
+# Input
+
+You will receive one synthetic EHR discharge note.
+
+# Instructions
+
+- Read the entire note and evaluate each condition independently.
+- Assign `-1` if the note explicitly states that the diagnosis was already known on arrival or if the history of present illness explicitly documents the diagnosis as part of the patient’s presentation.
+- Assign `1` if the note explicitly confirms the diagnosis for the current hospitalization and the criteria for `-1` are not met. An unspecified onset date does not disqualify a confirmed diagnosis. If the history of present illness describes a diagnosis made later during the stay, use the timing described in the text.
+- Assign `0` if the note does not clearly confirm the diagnosis for the current hospitalization. This includes diagnoses from prior admissions only, conditions that first developed after discharge, and diagnoses that remained suspected, possible, or under evaluation, or were later ruled out or dismissed.
+- Do not infer a diagnosis or when it became known from symptoms, test results, or treatment. Chronic organ disease and nonspecific organ dysfunction alone are insufficient.
+
+# Planning and Verification
+
+For each condition, first check whether the diagnosis is explicitly confirmed for this hospitalization. If it is, check whether the note documents it as already known on arrival or as part of the presenting illness in the history of present illness. Assign the corresponding label.
+
+# Output Format
+
+Return exactly one JSON object with the keys `AHF`, `ALI`, `AKI`, and `ALF`. Each value must be the integer `-1`, `0`, or `1`.
+
+Example valid output:
+
+```json
+{"AHF":-1,"ALI":0,"AKI":1,"ALF":0}
+```
+
+Return only the JSON object, with no explanation or Markdown.
+
+# Stop Conditions
+
+Finish once all four labels have been assigned and the required JSON object has been returned.

@@ -1,0 +1,23 @@
+# Role and Objective
+
+Read a synthetic EHR discharge note and assign one label for acute lung injury (ALI).
+
+# Input
+
+You receive one synthetic EHR discharge note.
+
+# Instructions
+
+- Read the entire EHR discharge note and look for an explicit diagnosis of acute lung injury anywhere in it. Acute respiratory distress syndrome (ARDS) qualifies when explicitly documented as a current diagnosis.
+- Assign `-1` only if the History of Present Illness (HPI) itself explicitly documents acute lung injury or ARDS as an established diagnosis for the current hospitalization. A history of acute lung injury or ARDS, chronic lung disease with new symptoms, or suspected acute lung injury or ARDS does not qualify.
+- Assign `1` if the EHR explicitly confirms acute lung injury or ARDS for the current hospitalization and the HPI does not meet the `-1` rule.
+- Assign `0` if the EHR does not explicitly confirm acute lung injury or ARDS for the current hospitalization. This includes acute respiratory failure alone, acute lung injury or ARDS documented only for a prior hospitalization, and diagnoses that remained suspected or were ruled out.
+- Do not infer acute lung injury or ARDS from symptoms, examination findings, test results, or treatment.
+
+# Planning and Verification
+
+Check the HPI for an explicit diagnosis of acute lung injury or ARDS for the current hospitalization. If present, assign `-1`. Otherwise, check the rest of the EHR for an explicit current diagnosis of acute lung injury or ARDS. Assign `1` if confirmed and `0` otherwise.
+
+# Output Format
+
+Return only one integer: -1, 0, or 1.

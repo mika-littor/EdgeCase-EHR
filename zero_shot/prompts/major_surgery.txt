@@ -1,0 +1,8 @@
+2. Surgery
+
+Given an admission note for a patient, predict whether the patient will undergo a surgery before discharge. Count only surgeries usually performed in an operating room. Exclude nonsurgical procedures, even if performed in an operating room.
+
+Return only 1 for yes or 0 for no.
+
+The admission note is as follows:
+{admission_note}

@@ -1,0 +1,35 @@
+# Role and Objective
+
+Read a synthetic EHR discharge note and assign a label to each of the four target conditions.
+
+- `AHF` — acute heart failure
+- `ALI` — acute lung injury
+- `AKI` — acute kidney injury
+- `ALF` — acute liver failure
+
+# Input
+
+You will receive one synthetic EHR discharge note.
+
+# Instructions
+
+- Read the entire note. Look for any of the four target diagnoses anywhere in the note and assign a label to each condition independently.
+- Assign `-1` for a condition if the history of present illness explicitly documents it as a diagnosis for the current hospitalization.
+- Assign `1` for a condition if the note explicitly confirms it for the current hospitalization and the criteria for `-1` are not met.
+- Assign `0` for a condition if the note does not clearly confirm it for the current hospitalization. This includes diagnoses documented only for prior admissions, conditions that first developed after discharge, and diagnoses that remained suspected, possible, or under evaluation or were later ruled out or dismissed.
+- Do not infer a diagnosis from symptoms, test results, or treatment. The diagnosis must be explicitly documented.
+- Chronic organ disease and nonspecific organ dysfunction alone are insufficient.
+
+# Planning and Verification
+
+For each condition, check the entire note for an explicitly confirmed diagnosis for the current hospitalization. If confirmed, check whether the history of present illness explicitly documents it. Verify that all four conditions have a label.
+
+# Output Format
+
+Return exactly one JSON object with the keys `AHF`, `ALI`, `AKI`, and `ALF`. Each value must be the integer `-1`, `0`, or `1`.
+
+```json
+{"AHF":-1,"ALI":0,"AKI":1,"ALF":0}
+```
+
+Return only the JSON object, with no explanation or Markdown.

@@ -1,0 +1,10 @@
+Given an admission note for a patient, predict all discharge diagnoses for the current admission. Include conditions that explain the presentation and complications that the admission findings suggest are likely to develop. Exclude history-only conditions.
+
+Return only the diagnosis names, one per line. List each diagnosis only once. Do not include codes, numbering, or explanations. If you predict no diagnoses, return None.
+
+Example output:
+Asthma
+Functional dyspepsia
+
+The admission note is as follows:
+{admission_note}

@@ -1,0 +1,15 @@
+{
+  "source_version_id": "ehr_v7_2026-10-08_clinical_completeness_2026-11-20_schema",
+  "model": "gpt-5.4",
+  "expected_response_model": "gpt-5.4-2026-03-05",
+  "reasoning_effort": "none",
+  "max_completion_tokens": 10000,
+  "endpoint": "/v1/chat/completions",
+  "completion_window": "24h",
+  "batch_max_requests": 500,
+  "batch_max_bytes": 150000000,
+  "max_active_batches": 1000,
+  "worker_interval_seconds": 300,
+  "max_recovery_attempts_per_record": 3,
+  "recovery_max_requests": 250
+}

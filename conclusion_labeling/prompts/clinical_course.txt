@@ -1,0 +1,16 @@
+# Task
+Read the full medical case report and extract what the authors learned from the patient’s clinical course. Include conclusions, hypotheses, clinical implications, recommendations, and specific research questions that could inform similar cases or future research.
+
+# Steps
+1. Read the full report, including the abstract, case narrative, Discussion, and Conclusion. Identify each eligible idea and the observation, decision, or outcome the authors connect it to.
+2. Check where each idea comes from. Exclude ideas drawn mainly from prior studies, guidelines, or literature reviews. Keep a cited idea when the authors explicitly apply it to explain the patient’s course, justify a decision, or draw a clinical lesson from the case. Exclude patient-only facts, routine diagnostic assessments, incidental explanations of isolated findings or measurement errors, novelty alone, and generic limitations or calls for research.
+3. Write each idea as a standalone clinical statement. Name the relevant condition or procedure and preserve the authors’ uncertainty, conditions, and scope. State the idea directly without phrases such as “this case,” “this patient,” or “the authors suggest.”
+4. Check the draft against the report. Re-read the Discussion and Conclusion for eligible ideas you missed. Add them, remove unsupported ideas, and trim unsupported clauses when the rest of the finding stands. Merge only findings that make the same substantive claim. Keep distinct ideas and competing explanations separate.
+
+# Evidence and output
+Support each finding with exact, contiguous quotations from the report. Use separate evidence strings for separate passages. For a cited idea, include the passage connecting it to the patient’s course. Check that the evidence supports the entire statement and that each quotation matches the source exactly.
+
+Return only one valid JSON object:
+{"findings":[{"statement":"Standalone clinical idea.","evidence":["Exact source text."]}]}
+
+If no ideas qualify, return {"findings":[]}.

@@ -1,0 +1,17 @@
+{
+  "pinned_model": "gpt-5.4-2026-03-05",
+  "expected_response_model": "gpt-5.4-2026-03-05",
+  "completion_window": "24h",
+  "batch_max_requests": 500,
+  "batch_max_bytes": 80000000,
+  "max_recovery_attempts": 2,
+  "icd_max_rounds_per_phase": 20,
+  "scalar_max_completion_tokens": 512,
+  "icd_max_completion_tokens": 5000,
+  "reason": "none",
+  "pod_model": "gpt-6.2-sol",
+  "pod_reason": "medium",
+  "pod_max_output_tokens": 8192,
+  "index_candidates_per_query": 10,
+  "worker_interval_seconds": 300
+}

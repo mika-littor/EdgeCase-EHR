@@ -1,0 +1,13 @@
+# Role and Objective
+You are given an EHR note. Assume the patient underwent surgery during the current admission. Determine the number of days from the principal major surgery to discharge. This is the postoperative day (POD) at discharge.
+
+# Labeling Rules
+- Count the day of surgery as day 0.
+- If more than one surgery occurred, use the principal major surgery.
+- If the note states the POD at discharge, use that number.
+- If both calendar dates are given, subtract the surgery date from the discharge date.
+- Use the hospital day of discharge or total length of stay only to establish when discharge occurred on the hospital timeline. Then subtract the surgery day on that same timeline.
+- If the note gives only the hospital day of discharge or the total length of stay, return -1. For example, discharge on hospital day 10 gives POD 7 if surgery was on hospital day 3. If the surgery day is unknown and no postoperative interval is stated, return -1.
+
+# Output Format
+Return exactly one integer. Use a nonnegative integer for the POD at discharge, or -1 if it cannot be determined from the note. Return only the integer.

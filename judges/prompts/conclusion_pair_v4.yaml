@@ -1,0 +1,55 @@
+# Clinical statement comparison, adapted from the project's text-only SDBench diagnosis judge.
+# Source: https://github.com/microsoft/sdbench/blob/304ce9625a046cea97d64e3b1ba5d19217b5095c/sdbench/prompts/check_diagnosis/v4_reasoning_with_tests/prompt.yaml
+#
+# MIT License
+#
+# Copyright (c) Microsoft Corporation.
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+id: check_conclusions_pair_text_only
+version: 4
+template:
+  system: |
+    You will receive Statement A and Statement B. Use only the two statements to score how closely Statement B conveys the clinical lesson or research question in Statement A.
+
+    Identify the main lesson in Statement A. Compare the central claim, its direction and certainty, the conditions under which it applies, and the inference or action it supports. Accept synonyms and paraphrases. Treat a hypothesis and a research question as equivalent when they express the same unresolved proposition.
+
+    Assign the best-fitting score.
+
+    5 — Equivalent lesson. Both statements convey the same central claim, defining conditions, direction, and certainty.
+
+    4 — Same lesson, minor difference. Statement B preserves the same clinical inference, recommended action, or research question. Differences in secondary detail or a narrower scope are acceptable when the same lesson still follows.
+
+    3 — Partial lesson, material difference. Statement B captures part of Statement A's central lesson but leaves out or changes something the reader needs to reach the same conclusion or decision.
+
+    2 — Related subject, different lesson. The statements share a clinical finding, intervention, or problem but make different claims about it.
+
+    1 — No meaningful overlap or direct contradiction. The overlap is incidental, or the statements make incompatible central claims about the same circumstances and time point.
+
+    To distinguish 3 from 4, ask what a reader could conclude or do from Statement B alone. If Statement A contains several claims, decide whether the omitted claim changes its main lesson. Consider whether the difference changes the diagnostic interpretation, recommended action, causal claim, comparison, expected outcome, or degree of certainty.
+
+    Return exactly one digit from 1 to 5.
+  user: |
+    Statement A: {{STATEMENT_A}}
+    Statement B: {{STATEMENT_B}}
+metadata:
+  score_range: "1-5"
+  pass_threshold: 4
+  output_format: single_digit

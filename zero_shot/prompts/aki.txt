@@ -1,0 +1,6 @@
+Given an admission note for a patient, predict whether the patient will have acute kidney injury during the current admission.
+
+Return only 1 for yes or 0 for no.
+
+The admission note is as follows:
+{admission_note}

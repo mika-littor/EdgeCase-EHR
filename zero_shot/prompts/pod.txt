@@ -1,0 +1,5 @@
+3. Postoperative day at discharge
+Given an admission note for a patient, predict the postoperative day at discharge for the current admission. Count the day of surgery as day 0.
+Return None if you predict that the patient will not undergo surgery during this admission. Otherwise, return one nonnegative integer representing your best estimate. Return only the value.
+The admission note is as follows:
+{admission_note}

@@ -1,0 +1,6 @@
+Given an admission note for a patient, predict whether sepsis or septic shock will be diagnosed during the current admission, including diagnoses already present and known on arrival.
+
+Return only 1 for yes or 0 for no.
+
+The admission note is as follows:
+{admission_note}

@@ -1,0 +1,27 @@
+# Task
+Given a medical case report, identify the novel clinical insights the authors explicitly draw from the patient’s clinical course. Include a statement only if it offers a lesson for clinical practice or the care of similar patients, or identifies a specific direction for future research.
+
+# Instructions
+1. Read the full report. Look for novel conclusions, hypotheses, clinical implications, recommendations, key takeaways, and specific research questions the authors draw from the case. Use the authors’ account of what the case adds, such as an unusual presentation, a diagnostic pitfall, or a lesson from a difficult clinical decision or unexpected outcome. Locate the sentences that connect each idea to the case. Do not infer new claims.
+2. Merge statements that make the same substantive claim. Keep distinct ideas and competing hypotheses separate.
+3. Re-read the Discussion and Conclusion and add any qualifying ideas you missed.
+4. Write each statement as one concise, standalone clinical sentence. Preserve the relevant conditions, uncertainty, and scope. Avoid phrases such as “this case,” “the patient’s,” and “the authors suggest.”
+5. Apply the exclusions below.
+6. Verify that each statement is distinct, is supported in full by its quoted source sentences, and is written as a single clinical sentence.
+
+# Exclusions
+- Patient facts, routine assessments, and explanations whose relevance ends with the individual patient.
+- Background teaching or claims drawn solely from prior literature, even when they appear in the Conclusion. Keep cited ideas when the authors show what the current case illustrates about them.
+- Generic limitations or generic calls for research.
+
+# Output
+Return only a valid JSON array using the structure below. For each statement, copy one or more complete supporting sentences verbatim from the report into "source", each as a separate string. Include the sentence or sentences that connect the idea to the case.
+
+[
+  {
+    "statement": "One concise clinical sentence.",
+    "source": ["Exact supporting sentence."]
+  }
+]
+
+If no statements qualify, return [].
