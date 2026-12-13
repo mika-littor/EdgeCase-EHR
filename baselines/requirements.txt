@@ -1,0 +1,7 @@
+numpy==2.4.6
+scipy==1.15.3
+scikit-learn==1.7.2
+# Optional retrieval and admission-copy comparisons
+onnxruntime==1.23.2
+tokenizers==0.23.3
+-r ../external_validation/requirements.txt

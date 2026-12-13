@@ -205,6 +205,9 @@ def run(directory, prompts, workers, previous=None):
     for task in index:
         path = directory / f"{task}.jsonl"
         prompt_path = prompts / f"{task}.txt"
+        # This separate validation predates the benchmark R.4 revision.
+        if task == "sepsis" and prompts == PROMPTS:
+            prompt_path = Path(__file__).resolve().parents[1] / "prompts/sepsis.txt"
         assert digest_file(path) == index[task]["sample_sha256"]
         with path.open(encoding="utf-8") as f:
             cases = [json.loads(line) for line in f]

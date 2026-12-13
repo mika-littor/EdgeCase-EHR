@@ -1,0 +1,138 @@
+[
+  {
+    "provider": "openai",
+    "requested_model": "gpt-5.4",
+    "setting": "none",
+    "returned_model": "gpt-5.4-2026-03-05",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-5.4"
+  },
+  {
+    "provider": "openai",
+    "requested_model": "gpt-5.4-mini",
+    "setting": "none",
+    "returned_model": "gpt-5.4-mini-2026-03-17",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+  },
+  {
+    "provider": "openai",
+    "requested_model": "gpt-5.4-nano",
+    "setting": "none",
+    "returned_model": "gpt-5.4-nano-2026-03-17",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-5.4-nano"
+  },
+  {
+    "provider": "openai",
+    "requested_model": "gpt-6.1-sol",
+    "setting": "low",
+    "returned_model": "gpt-6.1-sol",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6.1-sol"
+  },
+  {
+    "provider": "openai",
+    "requested_model": "gpt-6.1-terra",
+    "setting": "none",
+    "returned_model": "gpt-6.1-terra",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6.1-terra"
+  },
+  {
+    "provider": "openai",
+    "requested_model": "gpt-6-luna",
+    "setting": "none",
+    "returned_model": "gpt-6-luna",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6-luna"
+  },
+  {
+    "provider": "openai",
+    "requested_model": "gpt-6.2-sol",
+    "setting": "low",
+    "returned_model": "gpt-6.2-sol",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+  },
+  {
+    "provider": "openai",
+    "requested_model": "gpt-6.2-sol",
+    "setting": "medium",
+    "returned_model": "gpt-6.2-sol",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+  },
+  {
+    "provider": "anthropic",
+    "requested_model": "claude-sonnet-5",
+    "setting": "off",
+    "returned_model": "claude-sonnet-5",
+    "local_revision": "",
+    "provider_reference": "https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions"
+  },
+  {
+    "provider": "anthropic",
+    "requested_model": "claude-sonnet-5",
+    "setting": "medium",
+    "returned_model": "claude-sonnet-5",
+    "local_revision": "",
+    "provider_reference": "https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions"
+  },
+  {
+    "provider": "anthropic",
+    "requested_model": "claude-opus-4-7",
+    "setting": "off",
+    "returned_model": "claude-opus-4-7",
+    "local_revision": "",
+    "provider_reference": "https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions"
+  },
+  {
+    "provider": "anthropic",
+    "requested_model": "claude-opus-4-8",
+    "setting": "off",
+    "returned_model": "claude-opus-4-8",
+    "local_revision": "",
+    "provider_reference": "https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions"
+  },
+  {
+    "provider": "anthropic",
+    "requested_model": "claude-opus-4-8",
+    "setting": "medium",
+    "returned_model": "claude-opus-4-8",
+    "local_revision": "",
+    "provider_reference": "https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions"
+  },
+  {
+    "provider": "gpu",
+    "requested_model": "google/gemma-4-31B-it",
+    "setting": "on",
+    "returned_model": "google/gemma-4-31B-it",
+    "local_revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+    "provider_reference": "https://huggingface.co/google/gemma-4-31B-it/tree/842da3794eaa0b77d5f08bae87a17459d91ff475"
+  },
+  {
+    "provider": "gpu",
+    "requested_model": "google/gemma-4-31B-it",
+    "setting": "off",
+    "returned_model": "google/gemma-4-31B-it",
+    "local_revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+    "provider_reference": "https://huggingface.co/google/gemma-4-31B-it/tree/842da3794eaa0b77d5f08bae87a17459d91ff475"
+  },
+  {
+    "provider": "gpu",
+    "requested_model": "google/medgemma-27b-text-it",
+    "setting": "greedy",
+    "returned_model": "google/medgemma-27b-text-it",
+    "local_revision": "5b667cf2ddcf064085bc90952edb35a0edbfb79c",
+    "provider_reference": "https://huggingface.co/google/medgemma-27b-text-it/tree/5b667cf2ddcf064085bc90952edb35a0edbfb79c"
+  },
+  {
+    "provider": "gpu",
+    "requested_model": "Qwen/Qwen2.5-72B-Instruct",
+    "setting": "greedy",
+    "returned_model": "Qwen/Qwen2.5-72B-Instruct",
+    "local_revision": "495f39366efef23836d0cfae4fbe635880d2be31",
+    "provider_reference": "https://huggingface.co/Qwen/Qwen2.5-72B-Instruct/tree/495f39366efef23836d0cfae4fbe635880d2be31"
+  }
+]

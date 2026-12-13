@@ -28,4 +28,50 @@ For an archived cohort that predates the explicit-HPI relabeling, add `--hpi-lab
 
 Add `--bootstrap` to attach percentile interval columns to the highest observed score in each supplied Table 2 endpoint and population, including ties. Each interval uses 50,000 admission-level resamples, seed 20261205, and a fixed winning setting. All diagnoses from a sampled admission stay together. The original and revised binary analyses use separate seeded streams in table order. Other endpoints restart the generator for each interval. Percentile endpoints can differ slightly from the manuscript’s archived draws. Use all settings and the completed judgments to select the published winners.
 
-Add `--admission-notes first/inference/admission_notes.jsonl final/inference/admission_notes.jsonl` to check the eight headings and run the temporal expression screen. The files together must cover the reference roster exactly once. The runner writes matched rule names by section to `temporal_screen.json` and binary rows with `population=unflagged`. Table K.1 uses GPT-6.2 Sol (medium).
+Add `--admission-notes first/inference/admission_notes.jsonl final/inference/admission_notes.jsonl` to check the eight headings and run the temporal expression screen. The files together must cover the reference roster exactly once. The runner writes matched rule names by section to `temporal_screen.json` and binary rows for both `flagged` and `unflagged` populations. Table K.1 uses GPT-6.2 Sol (medium).
+
+## Revised sepsis and admission cues
+
+From the repository root, replay the revised sepsis run with the following command. Its two-column references file contains `pmcid,sepsis`. Use a fresh output directory.
+
+```text
+python model_statistics/run.py --references r4.csv --sepsis-forecasts runs/s3 --admission-notes runs/s3/inference/admission_notes.jsonl --bootstrap --output-dir runs/scores
+```
+
+For a combined analysis, supply the original cohort under `--references` and other forecasts under `--forecasts`. Apply the five-column update with `--hpi-labels` if necessary, then the two-column update with `--sepsis-labels r4.csv`. The latter affects sepsis only. Each label update must cover every PMCID once. The optional `--sepsis-forecasts` replaces the **entire** older sepsis arm, so pass all the S3 settings you intend to score. A prepared run still requires completed forecasts before scoring.
+
+The temporal screen flagged 440 of 4,831 notes. Its expressions can match a prior hospitalization. A flag identifies a candidate for review. The separate physician review remains in progress. On the revised sepsis arm, 4,356 unflagged and 433 flagged notes are eligible. Bootstrap intervals use the full eligible population. A supervised refit after exclusions uses [baselines/run.py](../baselines/run.py).
+
+Add `--mentions` with `--admission-notes` to write `mentions.json`. Use `--confirmed-operations reviewed.csv` for the paper's broader surgery-cue split. This external CSV has one `pmcid` per reviewed surgery-positive note. The analysis combines the 209 reviewed operations with planned or completed operation wording in the chief complaint or HPI. The combined screen identified 860 notes and left 3,971 without a cue. Each stratum includes its own always-positive F1. Omitting this CSV gives the automated screen alone.
+
+For clinical diagnosis recall, supply a complete `diagnosis` judge directory and label rows with ordered `textual_discharge_diagnoses`. The analysis uses the judge's saved one-to-one matches. It counts both normalized literal names and shortened head phrases. The latter matched 2,857 of 14,963 reference assignments in 1,895 notes. The rank correlation compares full recall with recall on unnamed diagnoses among settings with complete judgments. Install SciPy from [the baseline requirements](../baselines/requirements.txt) for this correlation.
+
+## Insight list length and order
+
+Use the full per-reference conclusions judge directory or its `forecasts_judged.jsonl` file. These examples run from the repository root.
+
+```text
+python model_statistics/code/insights.py --full runs/full-judge --output-dir runs/lists --random-five
+python judges/run.py prepare --protocol conclusions --forecasts runs/lists/first5.jsonl --references findings.jsonl --run-dir runs/k5
+python judges/run.py prepare --protocol conclusions --forecasts runs/lists/first10.jsonl --references findings.jsonl --run-dir runs/k10
+```
+
+The first command samples 500 cases from the sorted intersection of usable settings with seed 20261208. The archived intersection contains 4,818 cases and the sample contains 4,910 references. Empty lists score zero. Unchanged lists and identical lists for the same case reuse the original decisions. Each generated JSONL requests judgments only for uncached lists. Skip empty files. Keep these outputs private.
+
+After completing the two [judge runs](../judges/README.md), supply the corresponding directories. Only the judge submission steps require model access.
+
+```text
+python model_statistics/code/insights.py --full runs/full-judge --first5 runs/k5 --first10 runs/k10 --bootstrap --random-five --output-dir runs/lists
+```
+
+`recall.json` gives pooled reference recall, mean encounter recall and separate counts below, at and up to five statements. Bootstrap mode uses 50,000 paired encounter resamples for full common-cohort and first-five comparisons, with pointwise and simultaneous 95% intervals in percentage points. Simultaneous intervals use the maximum absolute standardized deviation across setting pairs within a metric and condition.
+
+The optional random-five check uses the ten settings selected for the follow-up in the script. It samples without replacement using seed 20261212 plus case and setting, preserving original relative order. The archived rerun was pending. The tool reports missing judgments as pending and accepts a completed run via `--random5`.
+
+For the repeatability audit, run `python model_statistics/code/repeatability.py decisions.jsonl` on saved model decisions. Supply 200 unique requests per stratum (`full`, `first_5`, `first_10`), each with `request_sha256`, `stratum`, `saved` and `repeat`. The two scores are binary integers. The audit used seed 20261210. Agreement was 585/600 (97.5%) with equal weighting of the three strata.
+
+## Independent review exports
+
+`python model_statistics/code/agreement.py judge reference.csv review.csv` compares a blinded export with saved labels. Both files need `cohort_id,pmcid,case_number,gold_index`. The reference adds `judge_score,reference_score,student_adjudicated` and the review adds `doctor_score`. Recorded adjudications are counted separately. The first 50 distinct reports in the judge audit contributed 81 statements.
+
+For `extraction`, use its separate 50-report sample with 314 statements and 50 omission decisions. In place of the judge index and scores, both files use `row_type` (case or statement), `statement_number` (one-based), `statement_index` (zero-based), `statement_present` and `missing_idea`. On the reference side, encode full source support as 1 and partial or unsupported as 0. Keep unanswered review cells blank and retain every row. The tool reports paired coverage, agreement and Cohen's kappa for each decision type. No reviewer files are distributed.

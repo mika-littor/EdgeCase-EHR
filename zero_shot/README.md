@@ -49,7 +49,7 @@ python run.py prepare --source ../task_labeling/runs/parent/dataset --settings g
 python run.py local --run-dir runs/local-gemma
 ```
 
-`results/forecasts.jsonl` contains the available terminal outcomes and strict parses. Raw responses, refusals, invalid formats, and truncated responses remain recorded. `results/manifest.json` reports coverage and hashes. The prompts and request settings come from the recorded June and November forecast runs. The local runner uses the recorded checkpoint settings on the available CUDA devices.
+`results/forecasts.jsonl` contains the available terminal outcomes and strict parses. Raw responses, refusals, invalid formats, and truncated responses remain recorded. `results/manifest.json` reports coverage and hashes. The June and November runs supplied the base prompts and settings. Sepsis now uses the December S3 prompt. The [model identifiers](configs/model_identifiers.json) separate requested names from the returned snapshots and local revisions for all 17 settings. The local runner uses the recorded checkpoint settings on the available CUDA devices.
 
 ## Discharge-note conclusions and hypotheses
 

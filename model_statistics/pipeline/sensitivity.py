@@ -46,17 +46,19 @@ def screen(paths, labels):
     return flags
 
 
-def unflagged_statistics(labels, forecasts, flags):
+def subgroup_statistics(labels, forecasts, selected, population):
     from .report import forecast_statistics
 
-    retained = {k: v for k, v in labels.items() if k not in flags}
+    retained = {k: v for k, v in labels.items() if k in selected}
     binary = {
         key: {k: v for k, v in cases.items() if k in retained}
         for key, cases in forecasts.items()
         if key[0] in metrics.BINARY
     }
+    if not retained:
+        return
     for row in forecast_statistics(retained, binary):
-        yield dict(row, population="unflagged")
+        yield dict(row, population=population)
 
 
 def bootstrap(rows, labels, forecasts, judges):
@@ -75,7 +77,7 @@ def bootstrap(rows, labels, forecasts, judges):
     for row in rows:
         metric = score_keys.get(row["analysis"])
         score = row.get(metric)
-        if score is None or row["population"] == "unflagged":
+        if score is None or (row["analysis"] == "binary" and row["population"] != "eligible"):
             continue
         key = row["task"], row["analysis"], row["population"]
         if score > selected.get(key, -1):

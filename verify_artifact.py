@@ -509,6 +509,55 @@ def verify_revised_protocols(work):
     )
     result = load(work / "recall-stats/per_model.json")["per_model"]
     assert len(result) == 4 and all(r["reference_count"] == 3 for r in result)
+    run("model_statistics/code/insights.py", "--full", root, "--sample-size", "1",
+        "--output-dir", work / "recall-check")
+    assert len(load(work / "recall-check/recall.json")["rows"]) == 8
+
+
+def verify_feedback(work):
+    from model_statistics.pipeline import inputs, mentions
+    from model_statistics.code import agreement, insights
+
+    # A later sepsis-only export may supersede the five-column file.
+    revised = work / "sepsis.csv"
+    labels = {CASE: {"sepsis": 0, "acute_lung_injury": 1}}
+    revised.write_text(f"pmcid,sepsis\n{CASE},1\n", encoding="utf-8")
+    inputs.apply_hpi_labels(labels, revised, sepsis_only=True)
+    assert labels[CASE] == {"sepsis": 1, "acute_lung_injury": 1}
+    for body in ("", f"{CASE},2\n", f"{CASE},1\n{CASE},1\n", "PMC123,0\n"):
+        revised.write_text("pmcid,sepsis\n" + body, encoding="utf-8")
+        try:
+            inputs.apply_hpi_labels(labels, revised, sepsis_only=True)
+        except ValueError:
+            continue
+        raise AssertionError("Accepted invalid sepsis reference roster.")
+
+    profiles = load(ROOT / "zero_shot/configs/settings.json")["settings"]
+    identifiers = load(ROOT / "zero_shot/configs/model_identifiers.json")
+    assert len(identifiers) == len(profiles) == 17
+    assert {(r["requested_model"], r["setting"], r["local_revision"]) for r in identifiers} == {
+        (p["model"], p["effort"], p.get("revision", "")) for p in profiles.values()
+    }
+    assert sha(ROOT / "task_labeling/prompts/sepsis.txt") != sha(ROOT / "external_validation/prompts/sepsis.txt")
+    fields = {"Chief Complaint": "Planned surgery.", "History of Present Illness": "Pain."}
+    assert mentions.surgery_cue(fields)
+    fields["Chief Complaint"] = "History of surgery."
+    assert not mentions.surgery_cue(fields)
+    assert mentions.mentioned(fields, ["Pain due to injury"]) == {"head": {0}, "literal": set()}
+
+    full = work / "full.jsonl"
+    values = ["Idea " + str(i) for i in range(6)]
+    row = dict(pmcid=CASE, model="model", effort="off", status="scored",
+               predicted_items=values, reference_items=["Reference"], reference_flags=[1])
+    write_rows(full, [row])
+    folder = work / "lengths"
+    before = insights.analyze(full, folder, 1)
+    assert before[2]["status"] == "pending" and before[3]["micro_recall"] == 1
+    capped = work / "capped.jsonl"
+    write_rows(capped, [dict(row, predicted_items=values[:5], reference_flags=[0])])
+    after = insights.analyze(full, folder, 1, {"first5": capped})
+    assert after[2]["exactly_five"] == 1 and after[2]["macro_recall"] == 0
+    assert agreement.summarize([(1, 1), (0, 0)], 3)["cohen_kappa"] == 1
 
 
 def main():
@@ -519,6 +568,7 @@ def main():
         verify_extraction(work, xml)
         verify_scoring(work, labels)
         verify_revised_protocols(work)
+        verify_feedback(work)
     print("Offline artifact checks passed.")
 
 

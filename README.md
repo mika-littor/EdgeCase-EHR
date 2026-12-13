@@ -7,6 +7,16 @@ Research software for the paper. The pipeline converts eligible PubMed Central c
 - [Pipeline and files](#pipeline-and-files) links to every stage, including insight extraction and judging.
 - [Inputs and compute](#inputs-and-compute) lists external data, credentials, and compute requirements.
 
+## December reviewer analyses
+
+The revised [R.4 reference](task_labeling/prompts/sepsis.txt) counts an explicitly confirmed current sepsis or septic shock diagnosis when the HPI does not already establish it. Onset after arrival is no longer required. An established current diagnosis in the HPI is excluded. The [S3 admission forecast](zero_shot/prompts/sepsis.txt) asks about the same hospitalization. To prepare a new run, use a fresh directory.
+
+```text
+python zero_shot/run.py prepare --source cohort.csv --tasks sepsis --settings all --run-dir runs/s3
+```
+
+Preparation is offline. For saved outputs, follow the [statistics instructions](model_statistics/README.md) to replace the earlier sepsis arm, reproduce the temporal and admission-cue splits, and score capped insight lists. The [baseline guide](baselines/README.md) covers the five-fold fits, November holdout, paired intervals, ICD retrieval and admission-copy checks. [Model identifiers](zero_shot/configs/model_identifiers.json) connect each of the 17 request settings to the observed response identifier or checkpoint revision.
+
 ## Quick start
 
 Use Python 3.12. Run the following from this directory in a fresh environment.
@@ -58,6 +68,7 @@ The label dataset contains the reference values and the corrected notes. Forecas
 | Run admission forecasts and discharge-note hypothesis extraction | [zero_shot/run.py](zero_shot/run.py) · [Usage](zero_shot/README.md) | `results/forecasts.jsonl` |
 | Extract reference conclusions from full reports | [conclusion_labeling/run.py](conclusion_labeling/run.py) · [Usage](conclusion_labeling/README.md) | `results/findings.jsonl` |
 | Judge textual diagnoses and conclusions | [judges/run.py](judges/run.py) · [Usage](judges/README.md) | `results/forecasts_judged.jsonl` and `results/metrics.json` |
+| Fit admission baselines | [baselines/run.py](baselines/run.py) · [Usage](baselines/README.md) | JSON scores, fold assignments and thresholds |
 | Recalculate benchmark statistics | [model_statistics/run.py](model_statistics/run.py) · [Usage](model_statistics/README.md) | `per_model.csv` and `per_model.json` |
 
 Prompts are stored as plain text or YAML so reviewers can inspect the exact model inputs. JSON files hold settings and schemas. The executable workflow is Python.
@@ -67,7 +78,7 @@ Prepare the parent and extension runs separately. Their configs preserve the rec
 ## Recalculate scores from saved outputs
 
 ```text
-python model_statistics/run.py --references path/to/cohort.csv --hpi-labels path/to/revised-hpi-labels.csv --forecasts runs/admission runs/conclusions --judges runs/diagnosis-judge runs/conclusion-judge --output-dir runs/paper-scores
+python model_statistics/run.py --references path/to/cohort.csv --hpi-labels path/to/revised-hpi-labels.csv --sepsis-labels path/to/r4.csv --forecasts runs/admission runs/conclusions --sepsis-forecasts runs/s3 --judges runs/diagnosis-judge runs/conclusion-judge --output-dir runs/paper-scores
 ```
 
 Paths in this example refer to your completed runs. Provide only the forecast arms and judge outputs you have. The statistics runner verifies available manifests and reports missing, unusable, and unresolved records. The binary results, ICD categories, exact-name diagnosis results, both POD arms, and judge metrics each retain their paper denominators. Set `--strict` to omit presentation recovery. The default 12 admission arms include a separate pooled organ-failure prompt. The conclusions forecast uses `--tasks conclusions` and takes the corrected discharge note. The matching references come from full-report clinical-course extraction. Run `judges/run.py prepare --protocol conclusions` for the per-reference binary judge. Use all 17 settings together to reproduce the common-cohort comparison in Table N.1.
@@ -76,8 +87,9 @@ The manuscript's `sdbench_diagnosis_pair_discharge_ehr.yaml` is included as [dia
 
 ### Benchmark cross-check
 
-When scoring the original November 30 cohort CSV, supply the accompanying revised explicit-HPI labels with `--hpi-labels path/to/revised-hpi-labels.csv`. The scorer reconciles all five revised labels by PMCID and rebuilds the pooled reference. A fresh task-labeling export already contains these labels.
+When scoring the original November 30 cohort CSV, supply the accompanying revised explicit-HPI labels with `--hpi-labels path/to/revised-hpi-labels.csv`. The scorer reconciles all five revised labels by PMCID and rebuilds the pooled reference. If the five-label export predates R.4, apply the later standalone sepsis file with `--sepsis-labels`. A fresh task-labeling export already contains these labels.
 
+- **Revised sepsis.** Of 4,831 notes, 74 are positive, 4,715 negative and 42 excluded. GPT-6.2 Sol (medium) had 53 TP, 239 FP and 21 FN. F1 was 28.96% (95% interval 22.81–34.97%) overall and 27.61% on unflagged notes.
 - **Any AOF, Table 2.** There are 210 positives, 4,546 negatives and 75 exclusions. GPT-6.2 Sol (medium) yields 169 TP, 754 FP and 41 FN, or 29.83% positive-class F1. Seven cases with both a positive and an excluded component count as positive.
 - **Postoperative day, Table J.3.** Both arms score 923 known days. The full arm also scores 2,115 no-surgery encounters in its 3,038-case analysis. Unknown reference days are excluded.
 - **Insight recovery, Table N.1.** The full cohort contains 47,925 reference statements. Across 17 settings, 82,114 usable lists recover 322,609 of 814,601 reference instances. The common cohort has 4,818 cases and 47,801 references per setting. Claude Opus 4.7 (off) recovers 47.32% on that cohort.
@@ -90,7 +102,7 @@ The [MIMIC-IV validation runners](external_validation/README.md) reproduce cohor
 
 ## Inputs and compute
 
-- The acquisition stage needs network access and pinned pandas. Deterministic stages otherwise use Python's standard library. Building the clinical terminology index requires SQLite with FTS5 and the external terminology files. The [asset notes](TERMS.md) identify their sources and terms.
+- The acquisition stage needs network access and pinned pandas. The core offline smoke test needs no additional dependencies. The optional baseline and sensitivity analyses use [additional packages](baselines/requirements.txt). Building the clinical terminology index requires SQLite with FTS5 and the external terminology files. The [asset notes](TERMS.md) identify their sources and terms.
 - Model-backed stages require access to the configured model and the corresponding API credential. Preparation is local. The stage READMEs describe commands that submit or resume paid jobs and where receipts are written. Use one writable output directory per run.
 - Local forecasts can run on any machine with sufficient CUDA GPU memory. They require PyTorch with BF16 support, Accelerate, and Transformers with Gemma 4 support. Checkpoint revisions, seeds, decoding options, and token caps are in the [settings](zero_shot/configs/settings.json). The local runner loads the recorded checkpoint in BF16. Device placement adapts to available GPUs.
 - Exact numerical replay uses the frozen cohort, model responses, accepted retries, and saved judge outputs. Fresh API runs can differ, and live PMC enumeration can change. The package supplies code and formulas. Case-level study data, raw responses, model weights, licensed terminology, and human annotations are external inputs.

@@ -17,6 +17,7 @@ STAGES = (
     "judges",
     "model_statistics",
     "external_validation",
+    "baselines",
 )
 ROOT_FILES = (
     ".gitattributes",
