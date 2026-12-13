@@ -11,9 +11,8 @@ import os
 from pathlib import Path
 import sqlite3
 
-from openai import OpenAI
 from mimic_cohort import HOSP, DISCHARGE, PROMPTS, phenotypes, rows
-from mimic_label import MODEL, binary, digest_file, execute, scalar
+from mimic_label import MODEL, binary, digest_file, read_cached
 
 TASKS = ("sepsis", "aki", "ahf", "ali", "alf")
 SEED = "mimic-billed-diagnoses-500-v1"
@@ -169,10 +168,7 @@ def reuse_labels(previous, manifest, frozen, db):
         manifest["reasoning_effort"],
     ):
         raise ValueError("Previous model settings differ")
-    with sqlite3.connect(previous / "results.sqlite") as source:
-        cached = dict(
-            source.execute("select key,value from result where stage='diagnoses'")
-        )
+    cached = read_cached(previous, "diagnoses")
     copied = Counter()
     with db:
         for task, (cases, _, _) in frozen.items():
@@ -188,7 +184,7 @@ def reuse_labels(previous, manifest, frozen, db):
                 if key in cached and earlier_row and earlier_row["text"] == row["text"]:
                     db.execute(
                         "insert or ignore into result values(?,?,?)",
-                        ("diagnoses", key, cached[key]),
+                        ("diagnoses", key, json.dumps(cached[key])),
                     )
                     copied[task] += 1
     print(
@@ -228,27 +224,22 @@ def run(directory, prompts, workers, previous=None):
         "cohorts_sha256": {task: index[task]["sample_sha256"] for task in index},
     }
     manifest_path = directory / "run_manifest.json"
-    if manifest_path.exists() and json.loads(manifest_path.read_bytes()) != manifest:
-        raise SystemExit("The frozen cohort or prompts differ from the existing run")
-    write(manifest_path, manifest)
-    key = os.environ["OPENAI_API_KEY"]
-    with OpenAI(
-        api_key=key, base_url="https://api.openai.com/v1", timeout=95, max_retries=3
-    ) as client:
-        db = sqlite3.connect(directory / "results.sqlite")
-        db.execute(
-            "create table if not exists result(stage text,key text,value text,primary key(stage,key))"
-        )
-        if previous is not None:
-            write(
-                directory / "overlap.json", reuse_labels(previous, manifest, frozen, db)
-            )
-        jobs = {
-            r["hadm_id"] + ":" + task: (scalar, (client, prompt, r, task))
-            for task, (cases, prompt, _) in frozen.items()
-            for r in cases
-        }
-        predictions = execute(db, "diagnoses", jobs, workers)
+    if not manifest_path.is_file() or json.loads(manifest_path.read_bytes()) != manifest:
+        raise ValueError("The archived manifest is missing or differs from the supplied cohorts and prompts.")
+    jobs = {
+        r["hadm_id"] + ":" + task
+        for task, (cases, _, _) in frozen.items()
+        for r in cases
+    }
+    predictions = read_cached(directory, "diagnoses")
+    if previous is not None:
+        with sqlite3.connect(":memory:") as db:
+            db.execute("create table result(stage text,key text,value text,primary key(stage,key))")
+            overlap = reuse_labels(previous, manifest, frozen, db)
+            write(directory / "overlap.json", overlap)
+            for key, value in db.execute("select key,value from result where stage='diagnoses'"):
+                predictions.setdefault(key, json.loads(value))
+    predictions = {k: v for k, v in predictions.items() if k in jobs}
     results = {}
     for task, (cases, _, _) in frozen.items():
         # Billing establishes a coded diagnosis for the admission. It cannot score its onset.
@@ -266,12 +257,12 @@ def run(directory, prompts, workers, previous=None):
     write(directory / "diagnosis_summary.json", results)
     print(json.dumps(results, indent=2), flush=True)
     if len(predictions) != len(jobs):
-        raise SystemExit("Incomplete run. Repeat the run to recover missing labels.")
+        raise SystemExit("Incomplete run. Supply the complete archived cache.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("prepare", "run"))
+    parser.add_argument("stage", choices=("prepare", "run", "score"))
     parser.add_argument("--directory", type=Path, default=Path("diagnoses500"))
     parser.add_argument("--prompts", type=Path, default=PROMPTS)
     parser.add_argument("--workers", type=int, default=28)

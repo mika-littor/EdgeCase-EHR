@@ -7,6 +7,17 @@ Research software for the paper. The pipeline converts eligible PubMed Central c
 - [Pipeline and files](#pipeline-and-files) links to every stage, including insight extraction and judging.
 - [Inputs and compute](#inputs-and-compute) lists external data, credentials, and compute requirements.
 
+## Using the software
+
+The runners accept new cohorts in the same case-report and EHR schemas. They take input files, run directories and local assets as arguments. The examples use the study settings for replay. The stage guides describe the input fields and where to set date ranges, model settings, folds and sample sizes.
+
+| Goal | Inputs and runtime |
+| --- | --- |
+| Check the software offline | Python 3.12, the pinned packages in requirements.txt and the invented examples in verify_artifact.py |
+| Recompute benchmark scores | Saved labels, forecasts and judge outputs, with NumPy for bootstrap intervals and SciPy for the diagnosis rank correlation |
+| Fit supervised baselines or run ICD retrieval | Admission views and references, pinned packages in baselines/requirements.txt, and local SapBERT files for retrieval |
+| Regenerate model outputs | The configured model and provider access, or the local checkpoint and compatible GPU runtime described in the stage guide |
+
 ## December reviewer analyses
 
 The revised [R.4 reference](task_labeling/prompts/sepsis.txt) counts an explicitly confirmed current sepsis or septic shock diagnosis when the HPI does not already establish it. Onset after arrival is no longer required. An established current diagnosis in the HPI is excluded. The [S3 admission forecast](zero_shot/prompts/sepsis.txt) asks about the same hospitalization. To prepare a new run, use a fresh directory.
@@ -104,7 +115,7 @@ The [MIMIC-IV validation runners](external_validation/README.md) reproduce cohor
 
 - The acquisition stage needs network access and pinned pandas. The core offline smoke test needs no additional dependencies. The optional baseline and sensitivity analyses use [additional packages](baselines/requirements.txt). Building the clinical terminology index requires SQLite with FTS5 and the external terminology files. The [asset notes](TERMS.md) identify their sources and terms.
 - Model-backed stages require access to the configured model and the corresponding API credential. Preparation is local. The stage READMEs describe commands that submit or resume paid jobs and where receipts are written. Use one writable output directory per run.
-- Local forecasts can run on any machine with sufficient CUDA GPU memory. They require PyTorch with BF16 support, Accelerate, and Transformers with Gemma 4 support. Checkpoint revisions, seeds, decoding options, and token caps are in the [settings](zero_shot/configs/settings.json). The local runner loads the recorded checkpoint in BF16. Device placement adapts to available GPUs.
+- Local forecasts need a supported Python and CUDA environment with sufficient GPU memory. They require PyTorch with BF16 support, Accelerate, and Transformers with Gemma 4 support. Checkpoint revisions, seeds, decoding options, and token caps are in the [settings](zero_shot/configs/settings.json). The local runner loads the recorded checkpoint in BF16. Device placement adapts to available GPUs.
 - Exact numerical replay uses the frozen cohort, model responses, accepted retries, and saved judge outputs. Fresh API runs can differ, and live PMC enumeration can change. The package supplies code and formulas. Case-level study data, raw responses, model weights, licensed terminology, and human annotations are external inputs.
 
 ## Build the software archive
@@ -113,4 +124,4 @@ The [MIMIC-IV validation runners](external_validation/README.md) reproduce cohor
 python build_submission.py --output ../acl_software.zip
 ```
 
-The builder packages the reviewed paths listed in `SHA256SUMS`, covering source, documentation, prompts, configs, and the smoke test. It writes fixed archive metadata and a SHA-256 file manifest. Software and any authorized data supplement use separate archives. [ACL Rolling Review supplementary-material guidance](https://aclrollingreview.org/cfp#optional-supplementary-materials-appendices-software-and-data) · [Responsible NLP checklist](https://aclrollingreview.org/responsibleNLPresearch/)
+The builder packages the reviewed paths listed in `SHA256SUMS`, covering source, documentation, prompts, configs, and the smoke test. It verifies the checksums before packaging and writes fixed ZIP metadata. For two-way anonymized review, submit the source ZIP without Git metadata. Package any authorized data supplement in its own archive. Any repository link in the review submission must be anonymized. [ACL Rolling Review supplementary-material guidance](https://aclrollingreview.org/cfp#optional-supplementary-materials-appendices-software-and-data) · [Responsible NLP checklist](https://aclrollingreview.org/responsibleNLPresearch/)

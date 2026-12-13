@@ -82,17 +82,28 @@ def summarize(cases, refs, lengths, hits):
                 macro_recall=mean(h / r for h, r in zip(hits, refs, strict=True)))
 
 
-def analyze(full, output, sample_size=500, variants=None, random_five=False, intervals=False):
+def analyze(full, output, sample_size=500, variants=None, random_five=False, intervals=False,
+            *, random_settings=None, sample_seed=SEED):
     gold, cache = {}, {}
     groups = read_judgments(full, gold, cache)
     if not groups or sample_size < 1:
         raise ValueError("Supply scored settings and a positive sample size.")
     common = sorted(set.intersection(*(set(g) for g in groups.values())))
-    sample = sorted(random.Random(SEED).sample(common, sample_size))
-    save(output / "sample.json", {"seed": SEED, "encounter_ids": sample})
+    if sample_size > len(common):
+        raise ValueError(f"Only {len(common)} cases have scored lists in every setting. Reduce --sample-size.")
+    arms = {arm_name(*key) for key in groups}
+    if len(arms) != len(groups):
+        raise ValueError("Duplicate normalized model setting.")
+    if random_settings is not None and set(random_settings) - arms:
+        raise ValueError("Some random-five settings are absent from the full judgments.")
+    selected_arms = RANDOM_ARMS if random_settings is None else set(random_settings)
+    if (random_five or random_settings) and not arms & selected_arms:
+        raise ValueError("No random-five settings match. Supply --random-five-settings.")
+    sample = sorted(random.Random(sample_seed).sample(common, sample_size))
+    save(output / "sample.json", {"seed": sample_seed, "encounter_ids": sample})
     rows, comparisons = [], []
     names = ["common", "sample", "first5", "first10"]
-    if random_five:
+    if random_five or random_settings:
         names.append("random5")
     full_cache = cache
     for name in names:
@@ -102,10 +113,8 @@ def analyze(full, output, sample_size=500, variants=None, random_five=False, int
         requested, matrix, missing = {}, {}, []
         for key, predictions in sorted(groups.items()):
             arm = arm_name(*key)
-            if name == "random5" and arm not in RANDOM_ARMS:
+            if name == "random5" and arm not in selected_arms:
                 continue
-            if arm in requested:
-                raise ValueError("Duplicate normalized model setting.")
             selected = requested[arm] = {}
             for case in cases:
                 values = predictions[case]
@@ -153,13 +162,16 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--sample-size", type=int, default=500)
     parser.add_argument("--random-five", action="store_true")
+    parser.add_argument("--random-five-settings", nargs="+", metavar="MODEL__EFFORT")
+    parser.add_argument("--sample-seed", type=int, default=SEED)
     parser.add_argument("--bootstrap", action="store_true")
     for variant in ("first5", "first10", "random5"):
         parser.add_argument("--" + variant, type=Path)
     args = parser.parse_args()
     variants = {k: getattr(args, k) for k in ("first5", "first10", "random5")}
     rows = analyze(args.full, args.output_dir, args.sample_size, variants,
-                   args.random_five or bool(args.random5), args.bootstrap)
+                   args.random_five or bool(args.random5), args.bootstrap,
+                   random_settings=args.random_five_settings, sample_seed=args.sample_seed)
     print("Pending variants", [row["variant"] for row in rows if row["status"] == "pending"])
 
 

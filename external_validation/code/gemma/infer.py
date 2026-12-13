@@ -2,7 +2,7 @@
 
 import argparse
 from collections import Counter
-from contextlib import nullcontext
+from contextlib import closing, nullcontext
 from hashlib import file_digest, sha256
 from itertools import islice
 import json
@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 from prepare import ROOT, SCALARS
 from task_labeling.pipeline import icd
 from task_labeling.pipeline.icd_contract import SCHEMA, TOOL
+from zero_shot.pipeline.common import sha
 
 
 REVISION = '842da3794eaa0b77d5f08bae87a17459d91ff475'
@@ -176,11 +177,11 @@ def tool_message(output, step):
                 message=dict(role='assistant', content='' if calls else content, tool_calls=calls))
 
 
-def run_icd(engine, db, cases, size, index):
+def run_icd(engine, db, cases, size, index, index_digest):
     prompt = {phase: (PROMPT_PATH / ('icd_1.txt' if phase == 'first' else 'icd_2.txt')).read_text(encoding='utf-8')
               + '\n\nFor the final response, return one JSON object conforming to this schema:\n'
               + json.dumps(SCHEMA, separators=(',', ':')) for phase in ('first', 'context')}
-    cfg = {'icd_database': str(index), 'icd_database_sha256': INDEX_DIGEST, 'index_candidates_per_query': 10}
+    cfg = {'icd_database': str(index), 'icd_database_sha256': index_digest, 'index_candidates_per_query': 10}
     known = {r[0] for r in db.execute("select key from result where stage='icd'")}
     work = []
     for row in cases:
@@ -236,6 +237,20 @@ def run_icd(engine, db, cases, size, index):
             last_report = finished
 
 
+def freeze_inputs(directory, filename, inputs):
+    # An immediate transaction makes the first shard's configuration visible
+    # to every later shard before any model work begins.
+    encoded = json.dumps(inputs, sort_keys=True)
+    with closing(sqlite3.connect(directory / filename, timeout=30)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS configuration (id INTEGER PRIMARY KEY, value TEXT)")
+        previous = db.execute("SELECT value FROM configuration WHERE id=1").fetchone()
+        if previous is None:
+            db.execute("INSERT INTO configuration VALUES (1, ?)", (encoded,))
+        elif previous[0] != encoded:
+            raise ValueError("Run inputs changed. Resume with the original arguments or use a new directory.")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--shards', type=int, required=True)
@@ -244,11 +259,19 @@ def main():
     p.add_argument('--batch-size', type=int, default=64)
     p.add_argument('--smoke', action='store_true')
     p.add_argument('--directory', type=Path, required=True)
-    p.add_argument('--model', type=Path, required=True, help='Local Gemma snapshot ' + REVISION)
+    p.add_argument('--model', type=Path, required=True, help='Local Gemma 4 snapshot directory')
     p.add_argument('--index', type=Path, required=True)
+    p.add_argument('--paper-replay', action='store_true',
+                   help='Require the recorded Gemma snapshot name and index digest')
     args = p.parse_args()
     if not 0 <= args.shard < args.shards or min(args.batch_size, args.gpus) < 1:
         p.error('Check the shard, batch size and GPU count.')
+    if not args.model.is_dir():
+        p.error('Supply an existing local Gemma checkpoint directory.')
+    index_digest = sha(args.index)
+    if args.paper_replay and (args.model.resolve().name != REVISION or index_digest != INDEX_DIGEST):
+        p.error('The Gemma snapshot or index differs from the published run.')
+    cohort = args.directory / 'cases.jsonl'
     if args.smoke:
         args.directory.mkdir(parents=True, exist_ok=True)
         cases = [dict(id='synthetic', main=True, pod=True, entries=['Acute kidney injury', 'Asthma'],
@@ -257,9 +280,20 @@ def main():
                       surgery_text='History of Present Illness:\nCough.\nBrief Hospital Course:\nAppendectomy on hospital day 2.')]
         db_path = args.directory / 'smoke.sqlite'
     else:
-        with (args.directory / 'cases.jsonl').open(encoding='utf-8') as handle:
+        with cohort.open(encoding='utf-8') as handle:
             cases = [row for row in map(json.loads, handle) if int(row['id']) % args.shards == args.shard]
         db_path = args.directory / f'shard-{args.shard:02}.sqlite'
+    prompt_names = (*SCALARS, 'pod', 'icd_1', 'icd_2')
+    freeze_inputs(args.directory, 'smoke_run.sqlite' if args.smoke else 'inference_run.sqlite', {
+        'cohort_sha256': sha(cohort) if not args.smoke else None,
+        'index_sha256': index_digest,
+        'model_directory': str(args.model.resolve()),
+        'model_config_sha256': sha(args.model / 'config.json'),
+        'tokenizer_sha256': sha(args.model / 'tokenizer.json'),
+        'prompt_sha256': {name: sha(PROMPT_PATH / f'{name}.txt') for name in prompt_names},
+        'shards': args.shards,
+        'gpus': args.gpus,
+    })
     lock = nullcontext() if args.smoke else db_path.with_suffix('.lock').open('ab')
     with lock as lease, sqlite3.connect(db_path) as db:
         if lease is not None:
@@ -277,17 +311,15 @@ def main():
             if recorded.get('scalar', 0) == expected_scalars and recorded.get('icd', 0) == expected_icd:
                 print(f'Shard {args.shard} already has all results', flush=True)
                 return
-        if args.model.name != REVISION:
-            p.error('Supply the local snapshot directory named ' + REVISION)
         engine = Engine(args.gpus, args.model)
         run_scalars(engine, db, cases, args.batch_size)
         with TemporaryDirectory(prefix='mimic4-index-', dir=args.directory) as scratch:
             index = Path(scratch) / args.index.name
             shutil.copyfile(args.index, index)
             with index.open('rb') as handle:
-                if file_digest(handle, 'sha256').hexdigest() != INDEX_DIGEST:
-                    raise ValueError('Unexpected terminology index digest.')
-            run_icd(engine, db, cases, args.batch_size, index)
+                if file_digest(handle, 'sha256').hexdigest() != index_digest:
+                    raise ValueError('The terminology index changed while copying it.')
+            run_icd(engine, db, cases, args.batch_size, index, index_digest)
         if args.smoke:
             smoke = [(stage, key, json.loads(value)) for stage, key, value in db.execute('select * from result')]
             print(json.dumps(smoke), flush=True)

@@ -96,13 +96,16 @@ def icd_metrics(actual, predicted):
     total_p = sum(map(len, predicted))
     return {
         "eligible": len(actual), "tp": tp, "fp": total_p - tp, "fn": total_a - tp,
-        "precision": tp / total_p, "recall": tp / total_a, "f1": 2 * tp / (total_a + total_p),
+        "precision": metrics.divide(tp, total_p), "recall": metrics.divide(tp, total_a),
+        "f1": metrics.divide(2 * tp, total_a + total_p),
         "exact": sum(a == p for a, p in zip(actual, predicted, strict=True)) / len(actual),
     }
 
 
 def ridge_codes(x_train, x_test, labels):
     classes = sorted(set().union(*labels))
+    if not classes:
+        return [set() for _ in range(x_test.shape[0])]
     class_id = {code: i for i, code in enumerate(classes)}
     targets = np.zeros((len(labels), len(classes)), dtype=np.float32)
     for i, codes in enumerate(labels):

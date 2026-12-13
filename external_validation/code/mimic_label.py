@@ -1,15 +1,14 @@
 """Run the manuscript's labeling prompts against a linked, private MIMIC sample."""
 
 from collections import Counter
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from hashlib import file_digest, sha256
 import json
 from pathlib import Path
 import re
-
+import sqlite3
 import sys
-
-from openai import APIError
 
 sys.path.insert(1, str(Path(__file__).resolve().parents[2]))
 from task_labeling.pipeline import icd
@@ -125,7 +124,21 @@ def coding(client, prompts, config, row, number, diagnosis):
     raise ValueError("ICD workflow unresolved")
 
 
+def read_cached(directory, stage):
+    """Load archived decisions from the study cache without any inference."""
+    path = directory / "results.sqlite"
+    if not path.is_file():
+        raise ValueError("Archived results.sqlite is required for offline scoring.")
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        return {
+            key: json.loads(value)
+            for key, value in db.execute("select key,value from result where stage=?", (stage,))
+        }
+
+
 def execute(db, stage, jobs, workers):
+    from openai import APIError
+
     cached = {
         key: json.loads(v)
         for key, v in db.execute("select key,value from result where stage=?", (stage,))

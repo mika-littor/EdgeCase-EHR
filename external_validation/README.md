@@ -11,21 +11,23 @@ python code/mimic_icd100.py prepare --directory runs/icd100
 
 Preparation selects the published samples locally. The mortality, sepsis and acute heart failure samples each use 250 positive and 250 negative admissions. The ICD study selects ten documented entries per category with unique patients across ten categories. Cohorts and case-level results contain restricted information.
 
-To repeat inference with an authorized API project and credential, set `OPENAI_API_KEY` and use the same directories:
+The three historical scripts can score completed local caches. Each directory needs its original cohort files, run manifest and results.sqlite. The ICD script also needs the index used for the run.
 
 ```text
-python code/mimic_mortality.py run --directory runs/mortality
-python code/mimic_diagnoses.py run --directory runs/recognition
-python code/mimic_icd100.py run --directory runs/icd100 --index path/to/index.sqlite
+python code/mimic_mortality.py score --directory runs/mortality
+python code/mimic_diagnoses.py score --directory runs/recognition
+python code/mimic_icd100.py score --directory runs/icd100 --index path/to/index.sqlite
 ```
 
-The model receives the complete discharge summary for scalar recognition. ICD coding starts with the diagnosis phrase and gets note context only on a low-confidence second pass. The runners reuse cached results on resume. Compare the mortality and recognition summaries with Table F.4 and the ICD category, full-code and index-available results with Table G.1. Model labels `1` and `-1` both count as recognition for sepsis and acute heart failure. Wilson intervals use the corresponding positive or negative reference stratum.
+The score command reads archived decisions and writes aggregate results. The run subcommand is retained as an alias. For new inference, use the local runner below in an environment authorized for the data. Follow [PhysioNet's guidance on MIMIC data and online services](https://www.physionet.org/news/post/llm-responsible-use/).
+
+The historical recognition endpoint counts both 1 and −1 as documented sepsis or acute heart failure. Its Wilson intervals use the corresponding positive or negative reference stratum. The ICD report includes category agreement, full-code agreement and separate results for targets present in the index.
 
 ## Optional local Gemma check
 
 The original GPT recognition run keeps the [earlier sepsis prompt](prompts/sepsis.txt) by default. The separate Gemma 4 31B experiment uses the [revised R.4 prompt](../task_labeling/prompts/sepsis.txt). The experiments have different sampling schemes. Keep these checks separate from admission forecasting.
 
-Use a Linux environment authorized for the data, with the two paths above and procedures_icd.csv available under the hospital directory. Supply the local checkpoint snapshot directory named `842da3794eaa0b77d5f08bae87a17459d91ff475`, a compatible GPU runtime with vLLM and Transformers supporting Gemma 4 tool calls and reasoning, and the original terminology index. The three samples each contain 500 admissions and can overlap. The following commands run from this directory. Choose a new protected directory for preparation.
+Use a Linux environment authorized for the data, with the two paths above and procedures_icd.csv available under the hospital directory. For replay, add --paper-replay and use the local checkpoint snapshot directory named `842da3794eaa0b77d5f08bae87a17459d91ff475`, a compatible GPU runtime with vLLM and Transformers supporting Gemma 4 tool calls and reasoning, and the original terminology index. The three samples default to 500 admissions each and can overlap. Set --sample-size and --seed for an alternate sample. The following commands run from this directory. Choose a new protected directory for preparation.
 
 ```text
 python code/gemma/prepare.py --directory runs/gemma
@@ -33,4 +35,4 @@ python code/gemma/infer.py --directory runs/gemma --model SNAPSHOT --index INDEX
 python code/gemma/score.py --directory runs/gemma
 ```
 
-For parallel inference, run each zero-based shard once with a fixed shard count. Resume with identical inputs, model, prompts and shard count. Confirm `complete` in summary.json and inspect missing and invalid counts. The coding adapter uses native Gemma tool calls, a local two-pass loop and schema instructions. The GPT API runner and the Gemma implementation differ. Procedure dates and billing codes serve as proxies. Preserve the distinction between numeric POD coverage and accuracy among numeric predictions. All intermediate records, model outputs and databases belong in the authorized environment.
+For parallel inference, run each zero-based shard once with a fixed shard count. The run records the cohort, prompts, index, checkpoint metadata and shard settings and checks them on resume. Confirm `complete` in summary.json and inspect missing and invalid counts. The coding adapter uses native Gemma tool calls, a local two-pass loop and schema instructions. The GPT API runner and the Gemma implementation differ. Procedure dates and billing codes serve as proxies. Preserve the distinction between numeric POD coverage and accuracy among numeric predictions. All intermediate records, model outputs and databases belong in the authorized environment.

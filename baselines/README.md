@@ -12,6 +12,8 @@ The first command after installation fits all eight binary tasks plus discharge 
 
 ## Training and evaluation
 
+The commands accept a cohort in the documented benchmark schema regardless of its size. Binary tasks need at least three eligible training examples per class in every outer split. POD and ICD evaluation also need their corresponding label columns. Use `--folds` and `--fold-seed` to change the outer splits, or `--holdout` to supply a separate test roster. The commands below describe the published defaults.
+
 1. Sort by PMCID. Use five shuffled folds with seed 42, keeping every task for an encounter in the same fold. Only the eight projected admission sections enter the vectorizer. Fit word unigram and bigram TF–IDF on the outer training notes, with minimum document frequency two and sublinear term frequency.
 2. Remove excluded labels from supervised fitting and scoring for each task. Choose the balanced logistic classifier's cutoff by pooled out-of-fold F1 inside three stratified training folds. Refit the vectorizer within each inner fold. Break ties at the highest threshold. The JSON includes the outer vocabularies' sizes, thresholds and fold assignments.
 3. Fit ridge regression on known postoperative days. Round to the nearest nonnegative integer. Compare with training-fold median and mode. Report both the known-surgery arm and a full arm gated by the surgery classifier. A predicted absence of surgery misses an eligible known day. A reference day of −1 is unknown.
@@ -23,7 +25,7 @@ Add `--exclude runs/scores/temporal_screen.json` to remove flagged notes from bo
 
 `python baselines/code/span_icd.py cohort.csv catalog.json MODEL_DIR runs/spans.json` compares lexical retrieval with SapBERT. Supply a JSON mapping from category to English description and the local tokenizer.json and model_quantized.onnx from revision `84f14c64141bd096a5101e444ab8f20ddc88fe0d`. The catalog and weights remain external.
 
-Admission copy measures how many discharge categories can be recovered from diagnoses explicitly written at admission. It uses the frozen CSV, GPT-5.4, and the study terminology index. The following three commands submit **paid API requests** with `OPENAI_API_KEY`. Use only authorized inputs. The last command summarizes existing runs offline.
+Admission copy measures how many discharge categories can be recovered from diagnoses explicitly written at admission. It uses a cohort CSV, the recorded GPT-5.4 snapshot and a compatible local terminology index. Add --paper-replay to check the published counts, prompt hashes and index digest. The following three commands submit **paid API requests** with `OPENAI_API_KEY`. Use only authorized inputs. The last command summarizes existing runs offline.
 
 ```text
 python baselines/code/admission_copy.py cohort.csv index.sqlite runs/copy
@@ -36,7 +38,7 @@ The joint run recovered 5,808 of 16,202 category assignments (35.85%). The separ
 
 ## Optional CodiEsp coding check
 
-Use the externally obtained CodiEsp test archive and scoring files under their applicable terms. These retrospective coding checks use a separate corpus. The second command sends authorized Spanish test texts to the API and incurs charges. Supply the official directory containing testD.tsv, testX.tsv and codiesp-D_codes.tsv. Use a new output directory for each run.
+Use the CodiEsp test archive and scoring files linked in the asset terms. Add --paper-replay to the GPT coding command to validate the published test size and index digest. These retrospective coding checks use a separate corpus. The second command sends authorized Spanish test texts to the API and incurs charges. Supply the official directory containing testD.tsv, testX.tsv and codiesp-D_codes.tsv. Use a new output directory for each run.
 
 ```text
 python baselines/code/codiesp.py corpus.zip catalog.json MODEL_DIR runs/english.json

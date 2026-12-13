@@ -18,7 +18,8 @@ def load_test(path):
         associations = csv.reader(StringIO(archive.read(reference).decode("utf-8-sig")), delimiter="\t")
         labels = defaultdict(set)
         for case_id, code in associations:
-            assert code.strip()
+            if not code.strip():
+                raise ValueError("The test labels include a blank code.")
             labels[case_id].add(code.strip().upper()[:3])
         cohort = []
         for name in sorted(files):
@@ -28,7 +29,8 @@ def load_test(path):
             content = archive.read(name).decode("utf-8-sig")
             cohort.append({"pmcid": case_id, "admission_note": content})
         ids = {row["pmcid"] for row in cohort}
-        assert len(cohort) == len(ids) == 250 and labels.keys() <= ids
+        if not ids or len(cohort) != len(ids) or labels.keys() - ids:
+            raise ValueError("Expected distinct test documents covering the label roster.")
     return cohort, [labels[row["pmcid"]] for row in cohort]
 
 

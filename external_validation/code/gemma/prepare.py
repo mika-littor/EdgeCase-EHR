@@ -106,7 +106,12 @@ def procedure_dates(admissions):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, required=True)
-    private = parser.parse_args().directory
+    parser.add_argument('--sample-size', type=int, default=SIZE)
+    parser.add_argument('--seed', default=SEED)
+    args = parser.parse_args()
+    if args.sample_size < 1:
+        parser.error('Sample size must be positive.')
+    private = args.directory
     private.mkdir(parents=True, exist_ok=False)
     csv.field_size_limit(10_000_000)
     admissions = {r['hadm_id']: r for r in read_csv(HOSP / 'admissions.csv')}
@@ -131,8 +136,8 @@ def main():
         key = (row['storetime'], int(row['note_seq']), row['note_id'])
         if hadm not in latest or key > latest[hadm]:
             latest[hadm] = key
-    ranked = sorted(latest, key=lambda h: sha256(f'{SEED}|{h}'.encode()).digest())
-    main_set = set(ranked[:SIZE])
+    ranked = sorted(latest, key=lambda h: sha256(f'{args.seed}|{h}'.encode()).digest())
+    main_set = set(ranked[:args.sample_size])
     clinical = {}
     for row in read_csv(notes):
         hadm = row['hadm_id']
@@ -143,9 +148,10 @@ def main():
         present, literal, entry = surgery_section(sections)
         clinical[hadm] = (bool(diagnosis_entries(sections)), present, literal, entry)
     assert len(latest) == len(clinical)
-    icd_set = set([h for h in ranked if clinical[h][0]][:SIZE])
-    pod_set = set([h for h in ranked if clinical[h][3] and h in days][:SIZE])
-    assert len(main_set) == len(icd_set) == len(pod_set) == SIZE
+    icd_set = set([h for h in ranked if clinical[h][0]][:args.sample_size])
+    pod_set = set([h for h in ranked if clinical[h][3] and h in days][:args.sample_size])
+    if min(map(len, (main_set, icd_set, pod_set))) != args.sample_size:
+        raise ValueError('At least one validation subset has too few eligible admissions.')
     selected = main_set | icd_set | pod_set
     output = private / 'cases.jsonl'
     seen = set()
@@ -176,7 +182,7 @@ def main():
                                          references=references, entries=entries, codes=sorted(codes[hadm]))) + '\n')
     assert seen == selected
     output.with_suffix('.tmp').replace(output)
-    summary = dict(seed=SEED, eligible_admissions=len(ranked), main_admissions=len(main_set),
+    summary = dict(seed=args.seed, eligible_admissions=len(ranked), main_admissions=len(main_set),
                    icd_admissions=len(icd_set), pod_admissions=len(pod_set), unique_admissions=len(seen),
                    main_icd_overlap=len(main_set & icd_set), main_pod_overlap=len(main_set & pod_set),
                    eligible_icd=sum(c[0] for c in clinical.values()),

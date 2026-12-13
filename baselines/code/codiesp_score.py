@@ -128,7 +128,8 @@ def main(args):
         if label == "DIAGNOSTICO":
             coords = list(map(int, re.findall(r"\d+", offsets)))
             evidence[case, code_key(code)].append((coords[0], coords[-1]))
-    assert len(gold) == 250 and len(evidence) > 2000
+    if not gold or not evidence:
+        raise ValueError("Expected labeled documents and diagnosis evidence spans.")
     methods = {}
     stage = args.output
     stage.mkdir(exist_ok=True, parents=True)
@@ -137,7 +138,8 @@ def main(args):
             extractions = dict((key, json.loads(value)) for key, value in db.execute(
                 "select key,value from result where stage='extract'"
             ))
-        assert extractions.keys() == gold.keys()
+        if extractions.keys() != gold.keys():
+            raise ValueError("Extraction records must cover the labeled test roster.")
         shared = shared_span_methods(extractions, allowed, args.model)
         (stage / "shared_predictions.json").write_text(json.dumps(shared), encoding="utf-8")
     if (stage / "shared_predictions.json").is_file():

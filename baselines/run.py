@@ -21,14 +21,14 @@ from zero_shot.pipeline.inputs import source_file
 def mask(path, cases):
     if not path:
         return np.zeros(len(cases), dtype=bool)
-    if path.suffix == ".json":
+    if path.suffix.lower() == ".json":
         from zero_shot.pipeline.common import load
         ids = list(load(path)["flags"])
-    elif path.suffix == ".jsonl":
+    elif path.suffix.lower() in {".jsonl", ".gz"}:
         ids = [inputs.case_id(row) for row in data_rows(path)]
     else:
         ids = path.read_text(encoding="utf-8-sig").split()
-    if not ids or len(ids) != len(set(ids)) or not set(ids) <= set(cases):
+    if len(ids) != len(set(ids)) or not set(ids) <= set(cases):
         raise ValueError("Expected unique cohort IDs, one per line.")
     selected = set(ids)
     return np.array([key in selected for key in cases])
@@ -70,7 +70,7 @@ def compare(y, pred, other):
                 ci95=np.percentile(delta, [2.5, 97.5]).tolist())
 
 
-def fit(cohort, tasks, include, holdout, extra):
+def fit(cohort, tasks, include, holdout, extra, *, folds_count=5, seed=42):
     ids = list(cohort)
     rows = list(cohort.values())
     notes = np.array([r["admission_note"] for r in rows], object)
@@ -89,7 +89,9 @@ def fit(cohort, tasks, include, holdout, extra):
     if holdout.any():
         splits = [(np.flatnonzero(~holdout), np.flatnonzero(holdout))]
     else:
-        splits = KFold(n_splits=5, shuffle=True, random_state=42).split(notes)
+        if not 2 <= folds_count <= len(notes):
+            raise ValueError("The outer fold count must be between two and the cohort size.")
+        splits = KFold(n_splits=folds_count, shuffle=True, random_state=seed).split(notes)
     for fold, (train, test) in enumerate(splits):
         train, test = train[include[train]], test[include[test]]
         if not len(train) or not len(test):
@@ -108,6 +110,8 @@ def fit(cohort, tasks, include, holdout, extra):
         if extra:
             known = days[train] >= 0
             target = days[train][known]
+            if not len(target):
+                raise ValueError(f"Fold {fold + 1} has no known postoperative days for training.")
             estimates["mode"][test] = np.bincount(target).argmax()
             estimates["median"][test] = int(np.floor(np.median(target) + 0.5))
             ridge = Ridge(alpha=1, solver="lsqr").fit(x[known], target)
@@ -165,6 +169,8 @@ def main():
     parser.add_argument("--sepsis-labels", type=Path)
     parser.add_argument("--exclude", type=Path)
     parser.add_argument("--holdout", type=Path)
+    parser.add_argument("--folds", type=int, default=5, help="Outer cross-validation folds (default: 5)")
+    parser.add_argument("--fold-seed", type=int, default=42, help="Outer split seed (default: 42)")
     parser.add_argument("--tasks", choices=metrics.BINARY, nargs="+",
                         help="Only fit the specified binary tasks, skipping POD and ICD.")
     parser.add_argument("--forecasts", type=Path, nargs="+")
@@ -185,9 +191,16 @@ def main():
     for name in ("exclude", "holdout"):
         if path := getattr(args, name):
             hashes[name] = sha(path)
+    holdout = mask(args.holdout, cohort)
+    if args.holdout and (not holdout.any() or holdout.all()):
+        parser.error("The holdout roster must contain a nonempty proper subset of the cohort.")
     result, predictions, labels, scored = fit(
         cohort, args.tasks or metrics.BINARY, ~mask(args.exclude, cohort),
-        mask(args.holdout, cohort), not args.tasks)
+        holdout, not args.tasks, folds_count=args.folds, seed=args.fold_seed)
+    result["split_specification"] = (
+        {"method": "holdout"} if args.holdout else
+        {"method": "kfold", "folds": args.folds, "seed": args.fold_seed}
+    )
     result["input_hashes"] = hashes
     result["binary_ci95"] = {k: intervals(result["scores"][k]) for k in labels}
     if args.compare:

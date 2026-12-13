@@ -126,7 +126,8 @@ def main(args):
     cohort = read_cohort(args.cohort)
     descriptions = json.loads(args.catalog.read_bytes())
     actual = [code_set(row["icd_10_cm_codes"]) for row in cohort]
-    assert set().union(*actual) <= descriptions.keys()
+    if set().union(*actual) - descriptions.keys():
+        raise ValueError("The category catalog is missing one or more reference categories.")
     result = {
         "cohort_sha256": digest(args.cohort),
         "catalog_sha256": digest(args.catalog),

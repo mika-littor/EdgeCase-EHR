@@ -18,7 +18,7 @@ def agreement(rows):
     return {"decisions": n, **counts, "agreement": fraction, "agreement_wilson_95_ci": [center - margin, center + margin]}
 
 
-def audit(path):
+def audit(path, per_stratum=200):
     groups = {name: [] for name in ("full", "first_5", "first_10")}
     seen = set()
     with path.open(encoding="utf-8-sig") as stream:
@@ -30,8 +30,8 @@ def audit(path):
                 raise ValueError("Expected paired binary decisions.")
             seen.add(key)
             groups[row["stratum"]].append(row)
-    if any(len(rows) != 200 for rows in groups.values()):
-        raise ValueError("The repeatability audit requires 200 pairs in each stratum.")
+    if per_stratum < 1 or any(len(rows) != per_stratum for rows in groups.values()):
+        raise ValueError(f"Expected {per_stratum} pairs in each of the three strata.")
     return dict(strata={k: agreement(v) for k, v in groups.items()},
                 pooled_equal_strata=agreement([r for rows in groups.values() for r in rows]))
 
@@ -39,4 +39,6 @@ def audit(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("decisions", type=Path)
-    print(json.dumps(audit(parser.parse_args().decisions), indent=2))
+    parser.add_argument("--per-stratum", type=int, default=200)
+    args = parser.parse_args()
+    print(json.dumps(audit(args.decisions, args.per_stratum), indent=2))

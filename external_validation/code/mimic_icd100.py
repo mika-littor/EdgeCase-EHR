@@ -11,10 +11,9 @@ from pathlib import Path
 import re
 import sqlite3
 
-from openai import OpenAI
 from mimic_cohort import HOSP, DISCHARGE, PROMPTS, rows
 from mimic_diagnoses import wilson, write
-from mimic_label import MODEL, coding, digest_file, entries, execute
+from mimic_label import MODEL, digest_file, entries, read_cached
 
 GROUPS = {
     "I10": ("Essential hypertension", r"\b(?:hypertension|htn|high blood pressure)\b"),
@@ -280,42 +279,10 @@ def run(directory, prompts, index, workers):
         "index_sha256": digest_file(index),
     }
     stamp = directory / "run_manifest.json"
-    if stamp.exists() and json.loads(stamp.read_bytes()) != manifest:
-        raise ValueError("Inputs, index, or prompts changed")
-    write(stamp, manifest)
-    instructions = {name: p.read_text(encoding="utf-8") for name, p in files.items()}
-    config = {
-        "pinned_model": MODEL,
-        "reason": "none",
-        "icd_max_completion_tokens": 5000,
-        "index_candidates_per_query": 10,
-        "icd_database": str(index),
-        "icd_database_sha256": manifest["index_sha256"],
-    }
-    key = os.environ["OPENAI_API_KEY"]
-    with OpenAI(
-        api_key=key, base_url="https://api.openai.com/v1", timeout=95, max_retries=3
-    ) as client:
-        with sqlite3.connect(directory / "results.sqlite") as db:
-            db.execute(
-                "create table if not exists result(stage text,key text,value text,primary key(stage,key))"
-            )
-            # Pass only fields used by the coding pipeline. Keep all reference codes in the scoring path.
-            jobs = {
-                r["hadm_id"]: (
-                    coding,
-                    (
-                        client,
-                        instructions,
-                        config,
-                        {"hadm_id": r["hadm_id"], "text": r["text"]},
-                        r["diagnosis_number"],
-                        r["diagnosis"],
-                    ),
-                )
-                for r in sample
-            }
-            coded = execute(db, "coding", jobs, workers)
+    if not stamp.is_file() or json.loads(stamp.read_bytes()) != manifest:
+        raise ValueError("The archived manifest is missing or differs from the supplied assets.")
+    wanted = {row["hadm_id"] for row in sample}
+    coded = {k: v for k, v in read_cached(directory, "coding").items() if k in wanted}
     result = score(sample, coded)
     with sqlite3.connect(index.resolve().as_uri() + "?mode=ro", uri=True) as db:
         available = {
@@ -332,7 +299,7 @@ def run(directory, prompts, index, workers):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("stage", choices=("prepare", "run"))
+    p.add_argument("stage", choices=("prepare", "run", "score"))
     p.add_argument("--directory", type=Path, default=Path("icd100"))
     p.add_argument("--prompts", type=Path, default=PROMPTS)
     p.add_argument("--index", type=Path)

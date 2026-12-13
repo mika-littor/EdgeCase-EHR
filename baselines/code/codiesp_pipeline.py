@@ -35,7 +35,8 @@ def load_documents(path):
             for name in archive.namelist()
             if "/test/text_files/" in name and name.endswith(".txt")
         }
-    assert len(documents) == 250
+    if not documents:
+        raise ValueError("The archive contains no Spanish test documents.")
     return documents
 
 
@@ -79,9 +80,12 @@ def main(args):
         "index_candidates_per_query": 10, "icd_database": str(args.index),
         "icd_database_sha256": digest_file(args.index),
     }
-    assert config["icd_database_sha256"] == INDEX_SHA256
+    if args.paper_replay and config["icd_database_sha256"] != INDEX_SHA256:
+        raise ValueError("The terminology index differs from the published run.")
     prompts = {"first": args.first.read_text(encoding="utf-8-sig"), "context": args.context.read_text(encoding="utf-8-sig")}
     documents = load_documents(args.archive)
+    if args.paper_replay and len(documents) != 250:
+        raise ValueError("The published CodiEsp test run used 250 documents.")
     args.output.mkdir(exist_ok=True, parents=True)
     manifest = {
         "corpus": digest_file(args.archive), "index": config["icd_database_sha256"],
@@ -90,7 +94,8 @@ def main(args):
     }
     stamp = args.output / "manifest.json"
     if stamp.exists():
-        assert json.loads(stamp.read_bytes()) == manifest
+        if json.loads(stamp.read_bytes()) != manifest:
+            raise ValueError("This run directory contains different inputs.")
     else:
         stamp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     source = sorted(documents)[:args.limit] if args.limit else sorted(documents)
@@ -123,4 +128,5 @@ if __name__ == "__main__":
         parser.add_argument(name, type=Path)
     parser.add_argument("--workers", type=int, default=28)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--paper-replay", action="store_true", help="Require the published index and test size")
     main(parser.parse_args())

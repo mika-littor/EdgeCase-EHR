@@ -59,8 +59,8 @@ def load_cohort(path, headers=HEADERS):
             notes[case] = {heading: parsed.get(heading, "") for heading in headers}
             codes = json.loads(row["icd_10_cm_codes"])
             references[case] = {code[:3] for code in codes}
-    if len(notes) != 4831 or sum(map(len, references.values())) != 16202:
-        raise ValueError("Cohort or reference count differs from the manuscript.")
+    if not notes:
+        raise ValueError("The cohort is empty.")
     return notes, references
 
 
@@ -237,7 +237,7 @@ def section_overlap(cohort, directory):
     matches.update(both_section_runs=cc & pmh, pmh_run_only=pmh - cc, chief_complaint_hpi_run_only=cc - pmh,
                    either_section_run=cc | pmh)
     n = sum(map(len, references.values()))
-    return {scope: dict(matches=len(group), recall=len(group) / n) for scope, group in matches.items()}
+    return {scope: dict(matches=len(group), recall=len(group) / n if n else None) for scope, group in matches.items()}
 
 
 def main(args):
@@ -254,14 +254,19 @@ def main(args):
         "context": "f88cff07f85ecc2718528df28f403e3a9e5fc91b5f2b8157f1c12de3f0d48151",
         "index": "3664416225f56303c651e1899b931c99209284743e811cc2fdb8b615edf030ed"
     }
-    if config["pinned_model"] != MODEL or any(digest_file(path) != prior[key] for key, path in {**prompt_paths, "index": args.index}.items()):
-        raise ValueError("ICD model, prompts, or terminology index differ from the archived coding setup.")
+    prompt_digests = {name: digest_file(path) for name, path in prompt_paths.items()}
+    if config["pinned_model"] != MODEL:
+        raise ValueError("The shared ICD runner and configured model disagree.")
+    if args.paper_replay:
+        supplied = {**prompt_digests, "index": config["icd_database_sha256"]}
+        if supplied != prior or len(notes) != 4831 or sum(map(len, references.values())) != 16202:
+            raise ValueError("The cohort counts, prompts, or index differ from the published run.")
     args.output.mkdir(parents=True, exist_ok=True)
     manifest = {
         "cohort_sha256": digest_file(args.cohort), "model": MODEL,
         "projection": list(headers), "extraction_prompt": extraction_prompt, "extraction_schema": extraction_schema,
         "icd_index_sha256": config["icd_database_sha256"],
-        "icd_prompt_sha256": {key: digest_file(path) for key, path in prompt_paths.items()},
+        "icd_prompt_sha256": prompt_digests,
         "icd_max_rounds_per_phase": config["icd_max_rounds_per_phase"],
         "icd_index_candidates_per_query": config["index_candidates_per_query"],
         "reasoning_effort": config["reason"], "context": "same three admission sections as extraction",
@@ -319,6 +324,7 @@ if __name__ == "__main__":
     parser.add_argument("--workers", type=int, default=48)
     parser.add_argument("--index-workers", type=int, default=12)
     parser.add_argument("--pilot", type=int)
+    parser.add_argument("--paper-replay", action="store_true", help="Validate the recorded cohort counts and assets")
     parser.add_argument("--scope", choices=SCOPES, default="all")
     parser.add_argument("--reuse-context-free", type=Path)
     main(parser.parse_args())

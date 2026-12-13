@@ -49,7 +49,7 @@ PRIVATE = re.compile(
 
 def source_files():
     """Only package the reviewed paths in the distribution manifest."""
-    paths = set()
+    paths = {}
     for line in (ROOT / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
         match = re.fullmatch(r"([0-9a-f]{64})  ([^\\:]+)", line)
         if not match:
@@ -67,10 +67,10 @@ def source_files():
         path = ROOT / relative
         if path in paths or not path.is_file():
             raise ValueError(f"Duplicate or missing distribution file: {name}")
-        paths.add(path)
+        paths[path] = match[1]
     if not all(ROOT / name in paths for name in ROOT_FILES):
         raise ValueError("The distribution manifest omits a required root file.")
-    return sorted(paths)
+    return sorted(paths.items())
 
 
 def write_entry(archive, name, data):
@@ -82,11 +82,13 @@ def write_entry(archive, name, data):
 
 def build(output):
     files = {}
-    for path in source_files():
+    for path, expected in source_files():
         if not path.resolve().is_relative_to(ROOT):
             raise ValueError("A package source points outside the software tree.")
         name = path.relative_to(ROOT).as_posix()
         data = path.read_bytes()
+        if sha256(data).hexdigest() != expected:
+            raise ValueError(f"Source has changed since the manifest was recorded: {name}.")
         if path.name != Path(__file__).name and PRIVATE.search(
             data.decode("utf-8-sig")
         ):

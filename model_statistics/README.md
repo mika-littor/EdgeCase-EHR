@@ -56,7 +56,7 @@ python judges/run.py prepare --protocol conclusions --forecasts runs/lists/first
 python judges/run.py prepare --protocol conclusions --forecasts runs/lists/first10.jsonl --references findings.jsonl --run-dir runs/k10
 ```
 
-The first command samples 500 cases from the sorted intersection of usable settings with seed 20261208. The archived intersection contains 4,818 cases and the sample contains 4,910 references. Empty lists score zero. Unchanged lists and identical lists for the same case reuse the original decisions. Each generated JSONL requests judgments only for uncached lists. Skip empty files. Keep these outputs private.
+The first command samples 500 cases from the sorted intersection of usable settings with seed 20261208. For another cohort, set --sample-size to a value within the available intersection and optionally pass --sample-seed. The archived intersection contains 4,818 cases and the sample contains 4,910 references. Empty lists score zero. Unchanged lists and identical lists for the same case reuse the original decisions. Each generated JSONL requests judgments only for uncached lists. Skip empty files. Keep these outputs private.
 
 After completing the two [judge runs](../judges/README.md), supply the corresponding directories. Only the judge submission steps require model access.
 
@@ -66,9 +66,9 @@ python model_statistics/code/insights.py --full runs/full-judge --first5 runs/k5
 
 `recall.json` gives pooled reference recall, mean encounter recall and separate counts below, at and up to five statements. Bootstrap mode uses 50,000 paired encounter resamples for full common-cohort and first-five comparisons, with pointwise and simultaneous 95% intervals in percentage points. Simultaneous intervals use the maximum absolute standardized deviation across setting pairs within a metric and condition.
 
-The optional random-five check uses the ten settings selected for the follow-up in the script. It samples without replacement using seed 20261212 plus case and setting, preserving original relative order. The archived rerun was pending. The tool reports missing judgments as pending and accepts a completed run via `--random5`.
+The optional random-five check uses the ten settings selected for the follow-up in the script. Choose other settings with --random-five-settings, using the model__effort names in recall.json. It samples without replacement using seed 20261212 plus case and setting, preserving original relative order. The archived rerun was pending. The tool reports missing judgments as pending and accepts a completed run via `--random5`.
 
-For the repeatability audit, run `python model_statistics/code/repeatability.py decisions.jsonl` on saved model decisions. Supply 200 unique requests per stratum (`full`, `first_5`, `first_10`), each with `request_sha256`, `stratum`, `saved` and `repeat`. The two scores are binary integers. The audit used seed 20261210. Agreement was 585/600 (97.5%) with equal weighting of the three strata.
+For the repeatability audit, run `python model_statistics/code/repeatability.py decisions.jsonl` on saved model decisions. Supply 200 unique requests per stratum (`full`, `first_5`, `first_10`), each with `request_sha256`, `stratum`, `saved` and `repeat`. The two scores are binary integers. Use --per-stratum for another balanced sample. The audit used seed 20261210. Agreement was 585/600 (97.5%) with equal weighting of the three strata.
 
 ## Independent review exports
 

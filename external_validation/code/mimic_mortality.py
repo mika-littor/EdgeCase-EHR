@@ -8,10 +8,9 @@ import heapq
 import json
 import os
 from pathlib import Path
-import sqlite3
 
 from mimic_cohort import HOSP, DISCHARGE, PROMPTS, rows
-from mimic_label import MODEL, binary, digest_file, execute, scalar
+from mimic_label import MODEL, binary, digest_file, read_cached
 
 SEED = "mimic-discharge-mortality-500"
 PER_CLASS = 250
@@ -90,10 +89,8 @@ def prepare(directory):
 
 def run(directory, prompt_path, workers, project):
     from mimic_diagnoses import wilson
-    from openai import OpenAI
 
     cohort = directory / "cohort.jsonl"
-    prompt = prompt_path.read_text(encoding="utf-8")
     with cohort.open(encoding="utf-8") as f:
         records = [json.loads(line) for line in f]
     assert len(records) == len({r["hadm_id"] for r in records}) == 500
@@ -104,26 +101,10 @@ def run(directory, prompt_path, workers, project):
         "cohort_sha256": digest_file(cohort),
     }
     manifest_path = directory / "run_manifest.json"
-    if manifest_path.exists() and json.loads(manifest_path.read_text()) != manifest:
-        raise ValueError("Cohort or prompt changed")
-    manifest_path.write_text(json.dumps(manifest, indent=2))
-    key = os.environ["OPENAI_API_KEY"]
-    client = OpenAI(
-        api_key=key,
-        project=project,
-        base_url="https://api.openai.com/v1",
-        timeout=90,
-        max_retries=3,
-    )
-    db = sqlite3.connect(directory / "results.sqlite")
-    db.execute(
-        "create table if not exists result(stage text,key text,value text,primary key(stage,key))"
-    )
-    jobs = {
-        r["hadm_id"] + ":mortality": (scalar, (client, prompt, r, "mortality"))
-        for r in records
-    }
-    results = execute(db, "mortality", jobs, 16 if workers is None else workers)
+    if not manifest_path.is_file() or json.loads(manifest_path.read_text()) != manifest:
+        raise ValueError("The archived manifest is missing or differs from the supplied cohort and prompt.")
+    jobs = {r["hadm_id"] + ":mortality" for r in records}
+    results = {k: v for k, v in read_cached(directory, "mortality").items() if k in jobs}
     summary = binary(records, results, "mortality")
     summary["completed"] = len(results)
     summary["planned"] = len(jobs)
@@ -139,12 +120,12 @@ def run(directory, prompt_path, workers, project):
     print(json.dumps(summary, indent=2), flush=True)
 
     if len(results) != len(jobs):
-        raise SystemExit("Incomplete mortality run. Resume to collect missing labels.")
+        raise SystemExit("Incomplete mortality run. Supply the complete archived cache.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("prepare", "run"))
+    parser.add_argument("stage", choices=("prepare", "run", "score"))
     parser.add_argument("--directory", type=Path, default=Path("mortality500"))
     parser.add_argument("--prompt", type=Path, default=PROMPTS / "mortality.txt")
     parser.add_argument("--workers", type=int)
