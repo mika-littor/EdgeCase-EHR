@@ -1,0 +1,21 @@
+# accelerate config for run.py train --fsdp on Qwen3.5 (Qwen3_5ForConditionalGeneration): FSDP2 with full sharding.
+# The bf16 base model is sharded over the GPUs; only the LoRA weights are trainable (accelerate
+# upcasts trainable parameters to fp32). Set the process count with accelerate launch --num_processes.
+compute_environment: LOCAL_MACHINE
+distributed_type: FSDP
+mixed_precision: bf16
+machine_rank: 0
+num_machines: 1
+num_processes: 4
+rdzv_backend: static
+same_network: true
+use_cpu: false
+fsdp_config:
+  fsdp_version: 2
+  fsdp_auto_wrap_policy: TRANSFORMER_BASED_WRAP
+  fsdp_transformer_layer_cls_to_wrap: Qwen3_5DecoderLayer,Qwen3_5VisionBlock
+  fsdp_state_dict_type: FULL_STATE_DICT
+  fsdp_cpu_ram_efficient_loading: false
+  fsdp_offload_params: false
+  fsdp_reshard_after_forward: true
+  fsdp_activation_checkpointing: false

@@ -1,5 +1,6 @@
 """Exercise reviewer entry points offline with one invented article and note."""
 
+import csv
 import json
 import os
 from pathlib import Path
@@ -560,6 +561,56 @@ def verify_feedback(work):
     assert agreement.summarize([(1, 1), (0, 0)], 3)["cohen_kappa"] == 1
 
 
+def verify_fine_tuning(work):
+    """Fine-tuning targets, folds and requests from invented records; no model or GPU."""
+    sys.path.insert(0, str(ROOT / "fine_tuning" / "code"))
+    import examples as tuning
+
+    labels = dict(
+        in_hospital_mortality=0, operating_room_surgery=1, sepsis=-1,
+        acute_heart_failure=0, acute_lung_injury=0, acute_kidney_injury=1,
+        acute_liver_failure=0, pooled_acute_organ_failure=1,
+        postoperative_day_of_discharge=4, icd_10_cm_categories=["I21", "N17"],
+        textual_discharge_diagnoses=[DIAGNOSIS],
+    )
+    rows = []
+    for i in range(10):
+        row = dict(pmcid=f"PMC90000001{i}", ehr=EHR, **labels)
+        if i % 2:
+            row.update(operating_room_surgery=0, postoperative_day_of_discharge=None)
+        rows.append(row)
+    write_rows(work / "tuning.jsonl", rows)
+    with (work / "tuning.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({k: json.dumps(v) if isinstance(v, list) else v for k, v in row.items()})
+    records = tuning.load(work / "tuning.jsonl")
+    assert records == tuning.load(work / "tuning.csv")
+
+    first, second = records[0]["labels"], records[1]["labels"]
+    assert tuning.target("S3", first) is None and tuning.target("S9", first) == "4"
+    assert tuning.target("S9", second) == "None" and tuning.target("S2", second) == "0"
+    assert tuning.target("S10", first) == "I21, N17" and tuning.target("S11", first) == DIAGNOSIS
+    ids = [r["pmcid"] for r in records]
+    items = tuning.examples(records, ids)
+    assert len(items) == 10 * 10 and not tuning.DROPPED_UNPARSEABLE
+    assert all(DIAGNOSIS not in e["prompt"] and "Brief Hospital Course" not in e["prompt"] for e in items)
+    requests = tuning.inference_items(records, ids)
+    assert len(requests) == 10 * 11 + 5
+    assert sum(r["task"] == "pod_positive" for r in requests) == 5
+
+    roster = work / "later.txt"
+    roster.write_text("\n".join(ids[:3]) + "\n", encoding="utf-8")
+    folds = tuning.holdout_folds(records, roster)
+    tuning.write_folds(folds, work / "folds.csv")
+    assert tuning.read_folds(work / "folds.csv") == folds
+    assert tuning.split_ids(folds, 0) == (ids[3:], ids[:3])
+    assert tuning.note_ids(records, None, f"list:{roster}") == ids[:3]
+    shuffled = tuning.shuffled_labels(records, ids, seed=1)
+    assert sorted(map(json.dumps, shuffled.values())) == sorted(json.dumps(r["labels"]) for r in records)
+
+
 def main():
     with TemporaryDirectory(prefix="acl_review_") as temporary:
         work = Path(temporary)
@@ -569,6 +620,7 @@ def main():
         verify_scoring(work, labels)
         verify_revised_protocols(work)
         verify_feedback(work)
+        verify_fine_tuning(work)
     print("Offline artifact checks passed.")
 
 
