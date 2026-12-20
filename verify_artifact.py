@@ -611,6 +611,56 @@ def verify_fine_tuning(work):
     assert sorted(map(json.dumps, shuffled.values())) == sorted(json.dumps(r["labels"]) for r in records)
 
 
+def verify_error_analysis(work):
+    """Error-analysis tools on invented forecasts and judge rows; no API calls."""
+    ids = [f"PMC90000001{i}" for i in range(10)]
+    for name, flip in (("first", 0), ("second", 1)):
+        forecast_rows, judged = [], []
+        for i, pmcid in enumerate(ids):
+            base = dict(pmcid=pmcid, model=name, effort="off", valid_output=True)
+            for task in ("major_surgery", "mortality", "sepsis", "aof", "ahf", "ali", "aki", "alf"):
+                forecast_rows.append(dict(base, task=task, parsed_prediction=(i + flip) % 2, p1=(i + 1) / 20))
+            forecast_rows.append(dict(base, task="icd_codes", parsed_prediction=["I21", "J18"][:1 + flip]))
+            forecast_rows.append(dict(base, task="pod_all", parsed_prediction=None if i % 2 else 4))
+            miss = flip and i % 2
+            judged.append(dict(pmcid=pmcid, model=name, effort="off", status="scored",
+                               predicted_items=["Illustrative finding", DIAGNOSIS][::-1],
+                               reference_items=[DIAGNOSIS], predicted_count=2, reference_count=1,
+                               tp=0 if miss else 1, fp=2 if miss else 1, fn=1 if miss else 0,
+                               matches=[] if miss else [[0, 0, 2]]))
+        write_rows(work / f"{name}.jsonl", forecast_rows)
+        write_rows(work / f"{name}_judged.jsonl", judged)
+    cohort = work / "tuning.jsonl"
+    pair = ("--first", f"first={work / 'first.jsonl'}", "--first-judge", work / "first_judged.jsonl",
+            "--second", f"second={work / 'second.jsonl'}", "--second-judge", work / "second_judged.jsonl")
+    run("error_analysis/run.py", "outcomes", "--cohort", cohort,
+        "--forecasts", f"first={work / 'first.jsonl'}", "--forecasts", f"second={work / 'second.jsonl'}",
+        "--pair", "first,second", "--judge", f"first={work / 'first_judged.jsonl'}",
+        "--judge", f"second={work / 'second_judged.jsonl'}", "--out", work / "outcomes")
+    result = load(work / "outcomes/results.json")
+    assert result["mortality"]["first"]["fp"] == 5 and result["aof"]["second"]["fn"] == 5
+    recovered = [sum(v[i] for v in result["dx"]["second"].values()) for i in (0, 1)]
+    assert "sepsis" not in result and recovered == [5, 10]
+
+    run("error_analysis/run.py", "typing", "prepare", "--cohort", cohort, *pair, "--run-dir", work / "typing")
+    requests = list(rows(work / "typing/requests.jsonl"))
+    assert len(requests) == 30 and sum(r["custom_id"].startswith("icd__second__") for r in requests) == 10
+    assert all(DIAGNOSIS in r["body"]["input"] for r in requests if r["custom_id"].startswith("dx__"))
+
+    run("error_analysis/run.py", "blinded", "sample", "--cohort", cohort, *pair, "--out", work / "blinded")
+    key = list(rows(work / "blinded/key.jsonl"))
+    shown = [line for line in (work / "blinded/chunk_01.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(key) == len(shown) == 20 and not any('"first' in s or '"second' in s for s in shown)
+    write_rows(work / "labels.jsonl", [dict(id=k["id"], category="real_error", evidence="", reason="",
+                                            confidence="high", prediction="") for k in key])
+    run("error_analysis/run.py", "blinded", "report", "--out", work / "blinded", "--labels", work / "labels.jsonl")
+    assert len(load(work / "blinded/labels_merged.json")) == 20
+
+    run("error_analysis/run.py", "mechanics", "--cohort", cohort, "--forecasts", f"first={work / 'first.jsonl'}",
+        "--forecasts", f"second={work / 'second.jsonl'}", "--pair", "first,second", "--out", work / "mechanics")
+    assert "first_only_FP': 5" in (work / "mechanics/mechanics.txt").read_text(encoding="utf-8")
+
+
 def main():
     with TemporaryDirectory(prefix="acl_review_") as temporary:
         work = Path(temporary)
@@ -621,6 +671,7 @@ def main():
         verify_revised_protocols(work)
         verify_feedback(work)
         verify_fine_tuning(work)
+        verify_error_analysis(work)
     print("Offline artifact checks passed.")
 
 

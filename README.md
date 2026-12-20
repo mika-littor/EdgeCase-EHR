@@ -7,6 +7,7 @@ Research software for the paper. The pipeline converts eligible PubMed Central c
 - [Reproduction workflow](#reproduction-workflow) connects acquisition, reconstruction, correction, labeling, forecasting and judging.
 - [Recalculate scores from saved outputs](#recalculate-scores-from-saved-outputs) reproduces the paper's tables from saved runs.
 - [Fine-tune open models](#fine-tune-open-models) trains and scores the fine-tuned comparison models.
+- [Analyze errors](#analyze-errors) checks whether forecast errors are real.
 - [Inputs and compute](#inputs-and-compute) lists external data, credentials and compute requirements.
 
 ## Quick start
@@ -18,7 +19,7 @@ python -m pip install -r requirements.txt
 python verify_artifact.py
 ```
 
-The smoke test uses an invented report and a cached empty search in a temporary directory. It exercises the EHR workflow through export and verifies that a changed export fails its integrity check. It checks XML normalization, request preparation, deterministic diagnosis labeling, fine-tuning targets, and scoring using saved synthetic outcomes. It runs on a CPU and uses no API keys, model weights, or study data. Successful execution ends with `Offline artifact checks passed.`
+The smoke test uses an invented report and a cached empty search in a temporary directory. It exercises the EHR workflow through export and verifies that a changed export fails its integrity check. It checks XML normalization, request preparation, deterministic diagnosis labeling, fine-tuning targets, the error-analysis tools, and scoring using saved synthetic outcomes. It runs on a CPU and uses no API keys, model weights, or study data. Successful execution ends with `Offline artifact checks passed.`
 
 ## Repository layout
 
@@ -34,6 +35,7 @@ The smoke test uses an invented report and a cached empty search in a temporary 
 | Judge textual diagnoses and conclusions | [judges/run.py](judges/run.py) · [Usage](judges/README.md) | `results/forecasts_judged.jsonl` and `results/metrics.json` |
 | Fit admission baselines | [baselines/run.py](baselines/run.py) · [Usage](baselines/README.md) | JSON scores, fold assignments and thresholds |
 | Fine-tune open models | [fine_tuning/run.py](fine_tuning/run.py) · [Usage](fine_tuning/README.md) | LoRA adapters, out-of-fold forecasts and paired comparisons |
+| Analyze forecast errors | [error_analysis/run.py](error_analysis/run.py) · [Usage](error_analysis/README.md) | Error statistics, LLM error types and blinded review samples |
 | Recalculate benchmark statistics | [model_statistics/run.py](model_statistics/run.py) · [Usage](model_statistics/README.md) | `per_model.csv` and `per_model.json` |
 | Validate on MIMIC-IV | [external_validation/](external_validation/README.md) | Cohort selection and scores for Tables F.4 and G.1 |
 
@@ -47,6 +49,7 @@ The runners accept new cohorts in the same case-report and EHR schemas. They tak
 | Recompute benchmark scores | Saved labels, forecasts and judge outputs, with NumPy for bootstrap intervals and SciPy for the diagnosis rank correlation |
 | Fit supervised baselines or run ICD retrieval | Admission views and references, pinned packages in baselines/requirements.txt, and local SapBERT files for retrieval |
 | Fine-tune open models | Admission views and references, pinned packages in fine_tuning/requirements.txt, and CUDA GPUs with 48 GB each |
+| Analyze errors | Saved forecasts and judge outputs; `OPENAI_API_KEY` only to send LLM error-typing requests |
 | Regenerate model outputs | The configured model and provider access, or the local checkpoint and compatible GPU runtime described in the stage guide |
 
 ## Reproduction workflow
@@ -129,6 +132,18 @@ torchrun --standalone --nproc_per_node 2 fine_tuning/run.py train --cohort cohor
 ```
 
 The stage guide continues with inference, scoring, pooling, the Table 2 values, clinical matching of diagnoses, subsets and the November holdout.
+
+## Analyze errors
+
+The [error-analysis tools](error_analysis/README.md) check whether forecast errors are real errors or artifacts of the pipeline, the reference labels or the diagnosis judge:
+- `outcomes` gives error statistics for several forecast sets;
+- `typing` has an LLM type each diagnosis and ICD-10-CM error;
+- `blinded` samples errors that only one of two settings made, for review without knowing the setting;
+- `mechanics` checks finish reasons and token caps.
+
+```text
+python error_analysis/run.py blinded sample --cohort cohort.csv --first "astra=runs/gpt-6.2/results/forecasts.jsonl#gpt-6.2-astra:high" --second "sol=runs/gpt-6.2/results/forecasts.jsonl#gpt-6.2-sol:high" --out runs/errors/blinded
+```
 
 ## External validation
 
