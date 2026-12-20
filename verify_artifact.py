@@ -534,7 +534,7 @@ def verify_feedback(work):
 
     profiles = load(ROOT / "zero_shot/configs/settings.json")["settings"]
     identifiers = load(ROOT / "zero_shot/configs/model_identifiers.json")
-    assert len(identifiers) == len(profiles) == 17
+    assert len(identifiers) == len(profiles) == 20
     assert {(r["requested_model"], r["setting"], r["local_revision"]) for r in identifiers} == {
         (p["model"], p["effort"], p.get("revision", "")) for p in profiles.values()
     }

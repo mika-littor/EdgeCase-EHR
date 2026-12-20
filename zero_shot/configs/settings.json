@@ -54,6 +54,21 @@
       "model": "gpt-6.2-sol",
       "effort": "medium"
     },
+    "gpt-6.2-sol:high": {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    "gpt-6.2-astra:low": {
+      "provider": "openai",
+      "model": "gpt-6.2-astra",
+      "effort": "low"
+    },
+    "gpt-6.2-astra:high": {
+      "provider": "openai",
+      "model": "gpt-6.2-astra",
+      "effort": "high"
+    },
     "claude-sonnet-5:off": {
       "provider": "anthropic",
       "model": "claude-sonnet-5",
