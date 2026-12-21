@@ -30,7 +30,7 @@ python run.py list-settings
 python run.py prepare --source ../task_labeling/runs/parent/dataset --settings gpt-6.2-sol:medium claude-sonnet-5:off --run-dir runs/parent
 ```
 
-`prepare` writes requests locally and reports their count. Select arms with `--tasks`, or use all 12 admission arms by default. `--settings all` prepares all 17 recorded settings. [settings.json](configs/settings.json) records checkpoint revisions, reasoning and decoding controls, and token caps.
+`prepare` writes requests locally and reports their count. Select arms with `--tasks`, or use all 12 admission arms by default. `--settings all` prepares all 20 recorded settings. [settings.json](configs/settings.json) records checkpoint revisions, reasoning and decoding controls, and token caps.
 
 Set `OPENAI_API_KEY` and/or `ANTHROPIC_API_KEY` for the selected provider. Submit and collect separately, use `once` for a single submission and collection pass, or use `watch` to continue until the selected cloud batches reach a terminal state.
 
@@ -49,7 +49,7 @@ python run.py prepare --source ../task_labeling/runs/parent/dataset --settings g
 python run.py local --run-dir runs/local-gemma
 ```
 
-`results/forecasts.jsonl` contains the available terminal outcomes and strict parses. Raw responses, refusals, invalid formats, and truncated responses remain recorded. `results/manifest.json` reports coverage and hashes. The June and November runs supplied the base prompts and settings. Sepsis now uses the December S3 prompt. The [model identifiers](configs/model_identifiers.json) separate requested names from the returned snapshots and local revisions for all 17 settings. The local runner uses the recorded checkpoint settings on the available CUDA devices.
+`results/forecasts.jsonl` contains the available terminal outcomes and strict parses. Raw responses, refusals, invalid formats, and truncated responses remain recorded. `results/manifest.json` reports coverage and hashes. The June and November runs supplied the base prompts and settings. Sepsis now uses the December S3 prompt. The [model identifiers](configs/model_identifiers.json) separate requested names from the returned snapshots and local revisions for all 20 settings. The local runner uses the recorded checkpoint settings on the available CUDA devices.
 
 ## Discharge-note conclusions and hypotheses
 
@@ -60,7 +60,7 @@ python run.py prepare --source ../task_labeling/runs/parent/dataset --tasks conc
 python run.py once --provider openai --run-dir runs/conclusions
 ```
 
-Use `--settings all` for the 17 recorded settings, then send the cloud batches with `submit` or `watch` and run the local settings with `local`. The conclusions arm uses an 8,192-token cap for cloud models and Gemma with thinking enabled. Other local settings use 2,048 tokens. This arm freezes `inference/discharge_notes.jsonl` and exports validated lines as `statements` in `results/forecasts.jsonl`. A standalone `None` becomes an empty list. The parser allows more than ten statements, following the prompt.
+Use `--settings all` for the 20 recorded settings, then send the cloud batches with `submit` or `watch` and run the local settings with `local`. The conclusions arm uses an 8,192-token cap for cloud models and Gemma with thinking enabled. Other local settings use 2,048 tokens. This arm freezes `inference/discharge_notes.jsonl` and exports validated lines as `statements` in `results/forecasts.jsonl`. A standalone `None` becomes an empty list. The parser allows more than ten statements, following the prompt.
 
 The prompt and request format come from the completed full-cohort conclusions run. The default task list selects the 12 admission arms in Table E.2, which share eleven prompts. When both kinds of tasks are requested, each uses its own frozen note view.
 

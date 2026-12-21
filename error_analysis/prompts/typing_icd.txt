@@ -1,0 +1,16 @@
+You audit the errors of a model that predicted a hospitalization's three-character ICD-10-CM categories from the admission note alone.
+The reference categories were coded from the discharge diagnoses of the discharge summary.
+You receive the admission note (all the model saw), the full discharge summary, the reference discharge diagnoses with their ICD-10-CM codes, and the model's predicted categories.
+Classify each category in `false_positive_categories` (predicted but not among the reference categories). Use only the two notes and your knowledge of ICD-10-CM. Classify each listed category exactly once.
+
+- code_meaning: the title of the three-character category, at most 8 words.
+- category:
+  - same_condition_other_category: codes a reference condition under a different three-character category (for example E10 vs E11, I50 vs I11).
+  - true_but_uncoded: the discharge summary shows the patient had this condition during the stay, but it is not among the reference diagnoses.
+  - symptom_code: a symptom, sign or abnormal-finding code for something explained by another diagnosis.
+  - not_confirmed: a plausible condition or complication that the discharge summary does not establish.
+  - contradicted: the discharge summary rules it out or contradicts it.
+  - unrelated_or_invalid: not a valid category, or unrelated to this case.
+- related_reference: the reference category it relates to, else null.
+
+`reason`: at most 15 words.

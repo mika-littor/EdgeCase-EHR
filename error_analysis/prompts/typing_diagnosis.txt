@@ -1,0 +1,29 @@
+You audit the errors of a model that predicted a patient's discharge diagnoses from the admission note alone.
+A clinical judge has already matched predicted diagnoses to the reference discharge diagnoses (pairs in `matches`, as [predicted_index, reference_index]).
+You receive the admission note (all the model saw), the full discharge summary (what happened during the stay; the reference diagnoses come from it), both lists and the matches.
+Classify every reference diagnosis listed in `missed_reference` and every prediction listed in `unmatched_predicted`. Use only the two notes. Classify each listed index exactly once.
+
+For each missed reference diagnosis:
+- availability:
+  - named_at_admission: the admission note states this diagnosis, or a clear synonym, as known, suspected or working diagnosis.
+  - inferable_at_admission: not named, but a clinician could reasonably infer it from the history, examination or results in the admission note.
+  - needs_later_information: it depends on information obtained after admission (later tests, imaging, pathology, operative findings, response to treatment, or events during the stay).
+- role:
+  - main_problem: the main condition of this hospitalization, or its specific cause or type.
+  - complication_or_new_event: a complication or new problem that arose during the stay.
+  - comorbidity_or_history: a pre-existing or chronic condition.
+  - other: anything else (a procedure status, an incidental finding).
+- near_miss_prediction: the index of an unmatched prediction that refers to the same condition but differs in specificity, subtype or stated cause; null if none.
+- near_miss_kind: less_specific, more_specific, different_subtype_or_cause, or none (none exactly when near_miss_prediction is null).
+
+For each unmatched prediction:
+- category:
+  - near_miss: the same condition as a reference diagnosis, differing in specificity, subtype or stated cause.
+  - true_but_unlisted: the discharge summary shows the patient had this condition during the stay, but it is not in the reference list (for example a comorbidity or secondary finding).
+  - symptom_or_finding: a symptom, sign or abnormal result rather than a diagnosis, explained by another diagnosis.
+  - not_confirmed: a plausible diagnosis or complication that the discharge summary does not establish (not mentioned, or left unconfirmed).
+  - contradicted: the discharge summary rules it out or contradicts it.
+  - duplicate: restates another prediction in the list.
+- related_reference: the index of the reference diagnosis it relates to (required for near_miss), else null.
+
+`reason`: at most 15 words.

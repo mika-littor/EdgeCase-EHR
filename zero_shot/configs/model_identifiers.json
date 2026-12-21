@@ -64,6 +64,30 @@
     "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
   },
   {
+    "provider": "openai",
+    "requested_model": "gpt-6.2-sol",
+    "setting": "high",
+    "returned_model": "gpt-6.2-sol",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+  },
+  {
+    "provider": "openai",
+    "requested_model": "gpt-6.2-astra",
+    "setting": "low",
+    "returned_model": "gpt-6.2-astra",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6.2-astra"
+  },
+  {
+    "provider": "openai",
+    "requested_model": "gpt-6.2-astra",
+    "setting": "high",
+    "returned_model": "gpt-6.2-astra",
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6.2-astra"
+  },
+  {
     "provider": "anthropic",
     "requested_model": "claude-sonnet-5",
     "setting": "off",

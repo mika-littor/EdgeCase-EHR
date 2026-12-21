@@ -1,5 +1,6 @@
 """Exercise reviewer entry points offline with one invented article and note."""
 
+import csv
 import json
 import os
 from pathlib import Path
@@ -534,7 +535,7 @@ def verify_feedback(work):
 
     profiles = load(ROOT / "zero_shot/configs/settings.json")["settings"]
     identifiers = load(ROOT / "zero_shot/configs/model_identifiers.json")
-    assert len(identifiers) == len(profiles) == 17
+    assert len(identifiers) == len(profiles) == 20
     assert {(r["requested_model"], r["setting"], r["local_revision"]) for r in identifiers} == {
         (p["model"], p["effort"], p.get("revision", "")) for p in profiles.values()
     }
@@ -560,6 +561,106 @@ def verify_feedback(work):
     assert agreement.summarize([(1, 1), (0, 0)], 3)["cohen_kappa"] == 1
 
 
+def verify_fine_tuning(work):
+    """Fine-tuning targets, folds and requests from invented records; no model or GPU."""
+    sys.path.insert(0, str(ROOT / "fine_tuning" / "code"))
+    import examples as tuning
+
+    labels = dict(
+        in_hospital_mortality=0, operating_room_surgery=1, sepsis=-1,
+        acute_heart_failure=0, acute_lung_injury=0, acute_kidney_injury=1,
+        acute_liver_failure=0, pooled_acute_organ_failure=1,
+        postoperative_day_of_discharge=4, icd_10_cm_categories=["I21", "N17"],
+        textual_discharge_diagnoses=[DIAGNOSIS],
+    )
+    rows = []
+    for i in range(10):
+        row = dict(pmcid=f"PMC90000001{i}", ehr=EHR, **labels)
+        if i % 2:
+            row.update(operating_room_surgery=0, postoperative_day_of_discharge=None)
+        rows.append(row)
+    write_rows(work / "tuning.jsonl", rows)
+    with (work / "tuning.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({k: json.dumps(v) if isinstance(v, list) else v for k, v in row.items()})
+    records = tuning.load(work / "tuning.jsonl")
+    assert records == tuning.load(work / "tuning.csv")
+
+    first, second = records[0]["labels"], records[1]["labels"]
+    assert tuning.target("S3", first) is None and tuning.target("S9", first) == "4"
+    assert tuning.target("S9", second) == "None" and tuning.target("S2", second) == "0"
+    assert tuning.target("S10", first) == "I21, N17" and tuning.target("S11", first) == DIAGNOSIS
+    ids = [r["pmcid"] for r in records]
+    items = tuning.examples(records, ids)
+    assert len(items) == 10 * 10 and not tuning.DROPPED_UNPARSEABLE
+    assert all(DIAGNOSIS not in e["prompt"] and "Brief Hospital Course" not in e["prompt"] for e in items)
+    requests = tuning.inference_items(records, ids)
+    assert len(requests) == 10 * 11 + 5
+    assert sum(r["task"] == "pod_positive" for r in requests) == 5
+
+    roster = work / "later.txt"
+    roster.write_text("\n".join(ids[:3]) + "\n", encoding="utf-8")
+    folds = tuning.holdout_folds(records, roster)
+    tuning.write_folds(folds, work / "folds.csv")
+    assert tuning.read_folds(work / "folds.csv") == folds
+    assert tuning.split_ids(folds, 0) == (ids[3:], ids[:3])
+    assert tuning.note_ids(records, None, f"list:{roster}") == ids[:3]
+    shuffled = tuning.shuffled_labels(records, ids, seed=1)
+    assert sorted(map(json.dumps, shuffled.values())) == sorted(json.dumps(r["labels"]) for r in records)
+
+
+def verify_error_analysis(work):
+    """Error-analysis tools on invented forecasts and judge rows; no API calls."""
+    ids = [f"PMC90000001{i}" for i in range(10)]
+    for name, flip in (("first", 0), ("second", 1)):
+        forecast_rows, judged = [], []
+        for i, pmcid in enumerate(ids):
+            base = dict(pmcid=pmcid, model=name, effort="off", valid_output=True)
+            for task in ("major_surgery", "mortality", "sepsis", "aof", "ahf", "ali", "aki", "alf"):
+                forecast_rows.append(dict(base, task=task, parsed_prediction=(i + flip) % 2, p1=(i + 1) / 20))
+            forecast_rows.append(dict(base, task="icd_codes", parsed_prediction=["I21", "J18"][:1 + flip]))
+            forecast_rows.append(dict(base, task="pod_all", parsed_prediction=None if i % 2 else 4))
+            miss = flip and i % 2
+            judged.append(dict(pmcid=pmcid, model=name, effort="off", status="scored",
+                               predicted_items=["Illustrative finding", DIAGNOSIS][::-1],
+                               reference_items=[DIAGNOSIS], predicted_count=2, reference_count=1,
+                               tp=0 if miss else 1, fp=2 if miss else 1, fn=1 if miss else 0,
+                               matches=[] if miss else [[0, 0, 2]]))
+        write_rows(work / f"{name}.jsonl", forecast_rows)
+        write_rows(work / f"{name}_judged.jsonl", judged)
+    cohort = work / "tuning.jsonl"
+    pair = ("--first", f"first={work / 'first.jsonl'}", "--first-judge", work / "first_judged.jsonl",
+            "--second", f"second={work / 'second.jsonl'}", "--second-judge", work / "second_judged.jsonl")
+    run("error_analysis/run.py", "outcomes", "--cohort", cohort,
+        "--forecasts", f"first={work / 'first.jsonl'}", "--forecasts", f"second={work / 'second.jsonl'}",
+        "--pair", "first,second", "--judge", f"first={work / 'first_judged.jsonl'}",
+        "--judge", f"second={work / 'second_judged.jsonl'}", "--out", work / "outcomes")
+    result = load(work / "outcomes/results.json")
+    assert result["mortality"]["first"]["fp"] == 5 and result["aof"]["second"]["fn"] == 5
+    recovered = [sum(v[i] for v in result["dx"]["second"].values()) for i in (0, 1)]
+    assert "sepsis" not in result and recovered == [5, 10]
+
+    run("error_analysis/run.py", "typing", "prepare", "--cohort", cohort, *pair, "--run-dir", work / "typing")
+    requests = list(rows(work / "typing/requests.jsonl"))
+    assert len(requests) == 30 and sum(r["custom_id"].startswith("icd__second__") for r in requests) == 10
+    assert all(DIAGNOSIS in r["body"]["input"] for r in requests if r["custom_id"].startswith("dx__"))
+
+    run("error_analysis/run.py", "blinded", "sample", "--cohort", cohort, *pair, "--out", work / "blinded")
+    key = list(rows(work / "blinded/key.jsonl"))
+    shown = [line for line in (work / "blinded/chunk_01.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(key) == len(shown) == 20 and not any('"first' in s or '"second' in s for s in shown)
+    write_rows(work / "labels.jsonl", [dict(id=k["id"], category="real_error", evidence="", reason="",
+                                            confidence="high", prediction="") for k in key])
+    run("error_analysis/run.py", "blinded", "report", "--out", work / "blinded", "--labels", work / "labels.jsonl")
+    assert len(load(work / "blinded/labels_merged.json")) == 20
+
+    run("error_analysis/run.py", "mechanics", "--cohort", cohort, "--forecasts", f"first={work / 'first.jsonl'}",
+        "--forecasts", f"second={work / 'second.jsonl'}", "--pair", "first,second", "--out", work / "mechanics")
+    assert "first_only_FP': 5" in (work / "mechanics/mechanics.txt").read_text(encoding="utf-8")
+
+
 def main():
     with TemporaryDirectory(prefix="acl_review_") as temporary:
         work = Path(temporary)
@@ -569,6 +670,8 @@ def main():
         verify_scoring(work, labels)
         verify_revised_protocols(work)
         verify_feedback(work)
+        verify_fine_tuning(work)
+        verify_error_analysis(work)
     print("Offline artifact checks passed.")
 
 
