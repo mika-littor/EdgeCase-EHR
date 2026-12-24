@@ -207,7 +207,7 @@ The optional training, baseline and validation workflows have their own dependen
 - **Any acute organ failure** has 210 positives, 4,546 negatives and 75 HPI exclusions. GPT-6.2 Sol (medium) had 169 true positives, 754 false positives and 41 false negatives, for a positive-class F1 of 29.83%.
 - **Postoperative length of stay** is known for 923 encounters. The all-case analysis also includes 2,115 encounters without qualifying surgery. The 1,793 unknown intervals are excluded.
 
-Run `python build_submission.py --output ../EdgeCase-EHR.zip` to verify the checksums in `SHA256SUMS` and package the listed software files. The archive excludes study records, run outputs and the two figures.
+Run `python build_submission.py --output ../EdgeCase-EHR.zip` to verify the checksums in `SHA256SUMS` and package the listed software files. The archive excludes study records, run outputs and the two figures. It includes the author names and project links in this README, so it is unsuitable for anonymous review.
 
 </details>
 

@@ -1,4 +1,4 @@
-# Task reference labeling from corrected discharge notes
+# Reference labels for outcome prediction
 
 This project labels the retained EHRs produced by the [error pipeline](../error_pipeline/README.md). It uses corrected discharge summaries to construct study references. Each run freezes the selected tasks, exact note text and SHA-256, prompts, model settings, and the local index identity for ICD coding.
 
@@ -52,4 +52,4 @@ python run.py watch --run-dir runs/parent
 
 Use `dataset/task_labels.jsonl` or `dataset/cohort_labels.csv` for released results. `case_statuses.jsonl` records task-level progress and inapplicable POD labels. `label_provenance.jsonl`, `icd_diagnosis_results.jsonl`, `batches/`, and `icd_states/` preserve the evidence for each note. `dataset_manifest.json` records completion and hashes.
 
-The same sepsis and organ failure definitions apply to all 4,831 encounters. The [admission forecasting task](../README.md#sepsis-prediction) uses only the admission sections and excludes cases labeled `-1` from scoring.
+The same sepsis and organ failure definitions apply to all 4,831 encounters. The [admission-time outcome prediction task](../README.md#sepsis-prediction) uses only the admission sections and excludes cases labeled `-1` from scoring.

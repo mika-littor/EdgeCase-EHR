@@ -88,6 +88,14 @@
     "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6.2-astra"
   },
   {
+    "provider": "openai",
+    "requested_model": "gpt-6.3-astra",
+    "setting": "high",
+    "returned_model": null,
+    "local_revision": "",
+    "provider_reference": "https://developers.openai.com/api/docs/models/gpt-6.3-astra"
+  },
+  {
     "provider": "anthropic",
     "requested_model": "claude-sonnet-5",
     "setting": "off",

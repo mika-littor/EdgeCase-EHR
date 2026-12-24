@@ -1,6 +1,6 @@
-# Admission-only comparisons
+# Baselines for admission-time outcome prediction
 
-Run from the repository root in a separate Python 3.12 environment. Use the [prepared cohort](../README.md#using-the-hugging-face-data) with its task labels. The comparison example requires completed GPT-6.2 Sol (medium) forecasts. Keep all inputs and outputs in an authorized data environment.
+Run from the repository root in a separate Python 3.12 environment. Use the [prepared cohort](../README.md#using-the-hugging-face-data) with its task labels. The comparison example requires completed GPT-6.2 Sol (medium) predictions. Keep all inputs and outputs in an authorized data environment.
 
 ```text
 python -m pip install -r baselines/requirements.txt
@@ -8,7 +8,7 @@ python baselines/run.py --cohort cohort.jsonl --output runs/baselines/full.json
 python baselines/run.py --cohort cohort.jsonl --tasks sepsis --forecasts runs/sepsis-sol-medium --compare gpt-6.2-sol medium --output runs/baselines/sepsis.json
 ```
 
-The first command after installation fits all eight binary tasks plus discharge timing and ICD categories. The second selects sepsis and adds a paired comparison with the named setting. Forecasts use the same saved-output recovery rules as [model statistics](../model_statistics/README.md). All scores are proportions. The difference is baseline minus comparator on their shared usable, eligible admissions. Binary intervals and paired F1 intervals use 50,000 admission resamples with seed 20261205. They condition on the fitted forecasts. The generator restarts for each interval, so endpoints can vary slightly from analyses using one stream across tasks.
+The first command after installation fits all eight binary tasks plus discharge timing and ICD categories. The second selects sepsis and adds a paired comparison with the named setting. Predictions use the same saved-output recovery rules as [model statistics](../model_statistics/README.md). All scores are proportions. The difference is baseline minus comparator on their shared usable, eligible admissions. Binary intervals and paired F1 intervals use 50,000 admission resamples with seed 20261205. They condition on the fitted predictions. The generator restarts for each interval, so endpoints can vary slightly from analyses using one stream across tasks.
 
 ## Training and evaluation
 

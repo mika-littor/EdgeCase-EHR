@@ -1,4 +1,4 @@
-# Per-model benchmark statistics
+# Scoring outcome prediction and insight generation
 
 [run.py](run.py) evaluates each model and reasoning setting on the supplied cohort. It writes `per_model.csv` for tables and `per_model.json` for programmatic use. Each row names the task, scoring method, and eligible population. The JSON also records input hashes and whether format recovery was enabled.
 
@@ -6,25 +6,25 @@
 python run.py --references ../task_labeling/runs/parent/dataset --forecasts ../zero_shot/runs/parent ../zero_shot/runs/conclusions --judges ../judges/runs/diagnosis --output-dir runs/paper
 ```
 
-- `--references` takes a completed [task labeling bundle](../task_labeling/README.md) or a standalone reference CSV or JSONL. Use the benchmark snapshot whose PMCIDs define the denominator. Conclusion-only coverage needs only case IDs. A judged conclusion run supplies the report reference lists through its own result export.
-- `--forecasts` takes one or more [zero-shot run directories](../zero_shot/README.md) or standalone JSONL or gzipped JSONL. A standalone row needs `pmcid`, `model`, `effort`, `task`, `valid_output`, and, when valid, `parsed_prediction`. The `conclusions` task also accepts `statements` for its list. The separately collected pooled AOF arm uses `task: "aof"`.
-- `--judges` takes one or more [judge run directories](../judges/README.md) after they have published results. It can also be used independently of `--forecasts`. Use additional judge directories to include the supplementary diagnosis protocols or conclusion pair scores.
-- The default applies the archived presentation-recovery rules to identified responses with sufficient response metadata. Use `--strict` to score the saved strict parses. For published values, use the paper’s frozen forecast and judge snapshots, including accepted retries. The runner rejects duplicate case records within a task, model, and effort.
+- `--references` takes a completed [task labeling bundle](../task_labeling/README.md) or a standalone reference CSV or JSONL. Use the benchmark snapshot whose PMCIDs define the denominator. To measure insight generation coverage, only case IDs are required. The insight judge exports the reference statements with its results.
+- `--forecasts` takes one or more [zero-shot run directories](../zero_shot/README.md) or standalone JSONL or gzipped JSONL. A standalone row needs `pmcid`, `model`, `effort`, `task`, `valid_output`, and, when valid, `parsed_prediction`. Insight generation (`conclusions`) also accepts `statements` for its list. The separately collected pooled AOF arm uses `task: "aof"`.
+- `--judges` takes one or more [judge run directories](../judges/README.md) after they have published results. It can also be used independently of `--forecasts`. Use additional judge directories to include the supplementary diagnosis protocols or pairwise insight scores.
+- The default applies the archived presentation-recovery rules to identified responses with sufficient response metadata. Use `--strict` to score the saved strict parses. For published values, use the paper’s saved predictions and judge outputs, including accepted retries. The runner rejects duplicate case records within a task, model, and effort.
 
 | Endpoint | Statistics and denominator |
 | --- | --- |
-| Mortality, OR surgery, sepsis, and organ failure | Confusion counts, positive-class F1, precision, recall, specificity, and accuracy on usable forecasts. The eligible set excludes `-1` for sepsis and organ failure. Pooled AOF uses the separate binary forecast and the four component references. |
+| Mortality, OR surgery, sepsis, and organ failure | Confusion counts, positive-class F1, precision, recall, specificity, and accuracy on usable predictions. The eligible set excludes `-1` for sepsis and organ failure. Pooled AOF uses the separate binary prediction and the four component references. |
 | ICD and exact diagnosis names | Item-level micro-precision, recall, and F1 plus whole-set exact accuracy. ICD codes are reduced to three-character categories. Exact diagnosis names normalize Unicode, case, whitespace, and surrounding periods. |
-| Postoperative day | Exact accuracy divides by eligible cases. One- and two-day tolerances also divide by all eligible cases. A correct no-surgery forecast earns credit at both tolerances. MAE, median absolute error and RMSE use numeric pairs. Reports the full arm including `None`, its known-day subset, and the separate surgery-positive arm. Each arm excludes unknown reference days. The surgery-decision output treats a numeric POD forecast as surgery-positive. |
-| Clinically judged lists | Pools the per-forecast TP, FP, and FN from each judge protocol and reports judged coverage, whole-set accuracy, and shortlist counts where available. Two-stage matching uses the judge pipeline’s score-4 threshold. |
-| Conclusions and hypotheses | Reports usable, invalid, missing, and empty lists and statement counts. The benchmark judge reports recovered references, micro-recall and any-match rate on all scored cases and on the intersection of usable forecasts across the supplied settings. Empty lists recover zero references. Pairwise matching is a separate pilot analysis. |
+| Postoperative length of stay | Exact accuracy divides by eligible cases. One- and two-day tolerances also divide by all eligible cases. A correct no-surgery prediction earns credit at both tolerances. MAE, median absolute error and RMSE use numeric pairs. Reports the full arm including `None`, its known-day subset, and the separate surgery-positive arm. Each arm excludes unknown reference days. The surgery-decision output treats a numeric POD prediction as surgery-positive. |
+| Clinically judged lists | Pools the true positives, false positives and false negatives per prediction from each judge protocol and reports judged coverage, whole-set accuracy, and shortlist counts where available. Two-stage matching uses the judge pipeline’s score-4 threshold. |
+| Insight generation | Reports usable, invalid, missing, and empty lists and statement counts. The benchmark judge reports recovered references, micro-recall and any-match rate on all scored cases and on the intersection of usable model outputs across the supplied settings. Empty lists recover zero references. Pairwise matching is a separate pilot analysis. |
 
 The coverage fields distinguish missing records, invalid outputs, and unresolved judgments. Empty lists and an explicit POD `None` count as usable. Undefined ratios appear as empty cells in CSV and `null` in JSON. The runner works offline.
 
 
 ## Scoring sepsis
 
-From the repository root, use the [prepared cohort](../README.md#using-the-hugging-face-data) and a completed forecast run. The [labeling prompt](../task_labeling/prompts/sepsis.txt) defines the reference. The [admission prompt](../zero_shot/prompts/sepsis.txt) produces a binary prediction. The scorer excludes cases labeled `-1` because the history of present illness (HPI) already establishes the diagnosis.
+From the repository root, use the [prepared cohort](../README.md#using-the-hugging-face-data) and a completed outcome prediction run. The [labeling prompt](../task_labeling/prompts/sepsis.txt) defines the reference. The [admission prompt](../zero_shot/prompts/sepsis.txt) produces a binary prediction. The scorer excludes cases labeled `-1` because the history of present illness (HPI) already establishes the diagnosis.
 
 ```text
 python model_statistics/run.py --references cohort.jsonl --forecasts runs/sepsis --admission-notes runs/sepsis/inference/admission_notes.jsonl --bootstrap --output-dir runs/scores
@@ -44,7 +44,7 @@ For clinical diagnosis recall, supply a complete `diagnosis` judge directory and
 
 ## Insight list length and order
 
-Use the full per-reference conclusions judge directory or its `forecasts_judged.jsonl` file. These examples run from the repository root.
+Use the full per-reference insight judge directory or its `forecasts_judged.jsonl` file. These examples run from the repository root.
 
 ```text
 python model_statistics/code/insights.py --full runs/full-judge --output-dir runs/lists --random-five

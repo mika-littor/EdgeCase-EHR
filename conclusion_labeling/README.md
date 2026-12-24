@@ -1,6 +1,6 @@
-# Full-report conclusions and hypotheses
+# Reference insights from case reports
 
-The benchmark’s report references use the [clinical-course prompt](prompts/clinical_course.txt) and its [structured output schema](prompts/clinical_course.json). The 100-report extraction study uses the [explicit clinical statements prompt](prompts/conclusion_hypothesis_labeling.txt), which returns a top-level array. Both use GPT-6.2 Sol, medium reasoning, and an 8,192-token cap.
+The benchmark’s reference insights use the [clinical-course prompt](prompts/clinical_course.txt) and its [structured output schema](prompts/clinical_course.json). The 100-report extraction study uses the [explicit clinical statements prompt](prompts/conclusion_hypothesis_labeling.txt), which returns a top-level array. Both use GPT-6.2 Sol, medium reasoning, and an 8,192-token cap.
 
 Supply normalized `*.article.json` files from a frozen study input or use `normalize` to build them from full JATS XML. Use complete article text with headings and discussion. The cleaned case-report excerpts used for EHR construction lack some of that material.
 
@@ -14,4 +14,4 @@ These commands run from the supplement root. Normalization needs `pmcid`, `xml_p
 
 For the 100-report prompt use `--mode novelty` with the applicable article files. The reconstructed runner uses Batch for both modes, including the pilot originally run via direct Responses. A fresh full-cohort run generates all supplied references. The published run reused 100 earlier extractions. For exact replay use the original normalized bytes and saved output snapshot.
 
-`results/findings.jsonl` contains evidence-bearing findings and their flat statement lists. Supply the completed file to the [conclusion judge](../judges/README.md). Quote checks flag nonmatching spans in the normalized article blocks. Human support, qualification, and completeness judgments remain study annotations.
+`results/findings.jsonl` contains the reference insights, supporting evidence and a list of statements for each report. Supply the completed file to the [insight judge](../judges/README.md). Quote checks flag nonmatching spans in the normalized article blocks. Human support, qualification, and completeness judgments remain study annotations.

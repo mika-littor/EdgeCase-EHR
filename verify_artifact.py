@@ -547,7 +547,10 @@ def verify_feedback(work):
 
     profiles = load(ROOT / "zero_shot/configs/settings.json")["settings"]
     identifiers = load(ROOT / "zero_shot/configs/model_identifiers.json")
-    assert len(identifiers) == len(profiles) == 20
+    assert len(identifiers) == len(profiles) == 21
+    assert profiles["gpt-6.3-astra:high"] == {
+        "provider": "openai", "model": "gpt-6.3-astra", "effort": "high"
+    }
     assert {(r["requested_model"], r["setting"], r["local_revision"]) for r in identifiers} == {
         (p["model"], p["effort"], p.get("revision", "")) for p in profiles.values()
     }

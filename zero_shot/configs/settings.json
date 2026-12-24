@@ -69,6 +69,11 @@
       "model": "gpt-6.2-astra",
       "effort": "high"
     },
+    "gpt-6.3-astra:high": {
+      "provider": "openai",
+      "model": "gpt-6.3-astra",
+      "effort": "high"
+    },
     "claude-sonnet-5:off": {
       "provider": "anthropic",
       "model": "claude-sonnet-5",

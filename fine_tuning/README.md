@@ -1,6 +1,6 @@
 # Supervised fine-tuning
 
-This stage fine-tunes open models on the benchmark's admission prompts and compares them with their own zero-shot runs on the same notes. For each of five outer folds it trains one multi-task LoRA adapter on all eleven admission targets (S1–S11), predicts the held-out fold with vLLM, and scores the pooled out-of-fold forecasts with the [statistics runner](../model_statistics/README.md). Prompts, admission notes and output parsing come from the [zero-shot stage](../zero_shot/README.md), so fine-tuned and zero-shot models see the same inputs byte for byte.
+This stage fine-tunes open models on the benchmark's admission-time outcome prediction prompts and compares them with their own zero-shot runs on the same notes. For each of five outer folds it trains one multi-task LoRA adapter on all eleven admission targets (S1–S11), predicts the held-out fold with vLLM, and scores the pooled out-of-fold predictions with the [statistics runner](../model_statistics/README.md). Prompts, admission notes and output parsing come from the [zero-shot stage](../zero_shot/README.md), so fine-tuned and zero-shot models see the same inputs byte for byte.
 
 | Command | What it does | Hardware |
 | --- | --- | --- |
@@ -8,9 +8,9 @@ This stage fine-tunes open models on the benchmark's admission prompts and compa
 | `train` | LoRA fine-tuning on one fold, with checkpoint selection by validation loss | GPU |
 | `infer` | Zero-shot or adapter inference, optionally with P(1) at the first answer token | GPU |
 | `merge` | Merges an adapter into its base model when vLLM cannot serve the adapter | GPU or CPU |
-| `score` | Scores forecasts on all notes, one fold, a validation split or a listed subset | CPU |
+| `score` | Scores predictions on all notes, one fold, a validation split or a listed subset | CPU |
 | `pool` | Pools the held-out folds and compares with zero-shot: decoded and tuned F1, AUPRC, AUROC, paired bootstrap | CPU |
-| `table2` | Pools the folds' forecasts into one file, or prints the Table 2 values | CPU |
+| `table2` | Pools the folds' predictions into one file, or prints the Table 2 values | CPU |
 | `dx-bootstrap` | Paired bootstrap of clinically matched diagnosis micro-F1 between two judge runs | CPU |
 
 Run every command from the repository root as `python fine_tuning/run.py COMMAND`. Add `--help` to a command for all of its options.
@@ -117,9 +117,9 @@ python fine_tuning/run.py pool --cohort cohort.csv --folds runs/ft/folds.csv --r
 - tuned F1 thresholds P(1) at the cutoff chosen on each fold's validation notes, using the TF-IDF baseline's rule (the highest cutoff that reaches the maximum F1);
 - AUPRC and AUROC use P(1).
 
-The zero-shot comparator gets its own cutoffs from the same validation notes. Acute liver failure and acute lung injury have too few validation positives for a cutoff and report decoded F1 only. Differences come with a paired bootstrap over notes (seed 20261205). `--also NAME=FILE` adds another forecast file, such as a thinking-on run, with decoded F1 only. `pool` also checks that its decoded counts equal model_statistics on each fold.
+The zero-shot comparator gets its own cutoffs from the same validation notes. Acute liver failure and acute lung injury have too few validation positives for a cutoff and report decoded F1 only. Differences come with a paired bootstrap over notes (seed 20261205). `--also NAME=FILE` adds another prediction file, such as a thinking-on run, with decoded F1 only. `pool` also checks that its decoded counts equal model_statistics on each fold.
 
-`--export` writes the pooled held-out forecasts in the zero-shot row format. There are four files: `sft`, `sft-tuned` (cutoff decisions), `zs` and `zs-tuned`. The TF-IDF baseline compares with them directly:
+`--export` writes the pooled held-out predictions in the zero-shot row format. There are four files: `sft`, `sft-tuned` (cutoff decisions), `zs` and `zs-tuned`. The TF-IDF baseline compares with them directly:
 
 ```text
 python baselines/run.py --cohort cohort.csv --forecasts runs/ft/pooled/export_9b/sft-tuned.jsonl --compare qwen3.5-9b-sft-tuned off --output runs/ft/tfidf/compare_qwen3.5-9b-sft-tuned.json
@@ -127,7 +127,7 @@ python baselines/run.py --cohort cohort.csv --forecasts runs/ft/pooled/export_9b
 
 ### 6. Table 2 values
 
-Pool the held-out forecasts of all folds into one file, and score it on all notes for POD, ICD-10-CM categories and exact diagnosis names. Then print the table next to the zero-shot run scored in step 2.
+Pool the held-out predictions of all folds into one file, and score it on all notes for POD, ICD-10-CM categories and exact diagnosis names. Then print the table next to the zero-shot run scored in step 2.
 
 ```text
 python fine_tuning/run.py table2 concat --folds runs/ft/folds.csv --runs "runs/ft/sft_qwen3.5-9b_f{k}" --name qwen3.5-9b-sft --out runs/ft/pooled/sft_all_9b/forecasts.jsonl
@@ -135,7 +135,7 @@ python fine_tuning/run.py score --cohort cohort.csv --forecasts runs/ft/pooled/s
 python fine_tuning/run.py table2 report --title Qwen3.5-9B --fine-tuned runs/ft/pooled/score_all_9b/per_model.json --zero-shot runs/ft/zs_qwen3.5-9b_off/score_all/per_model.json --zero-shot-title "Zero-shot (thinking off)" --pool runs/ft/pooled/qwen3.5-9b.json
 ```
 
-When the zero-shot comparator has no S10 and S11 forecasts, `--zero-shot-lists` takes the ICD-10-CM and diagnosis scores from another scored run of the same model.
+When the zero-shot comparator lacks ICD category and diagnosis predictions, `--zero-shot-lists` takes the ICD-10-CM and diagnosis scores from another scored run of the same model.
 
 ### 7. Clinical matching of diagnoses
 
