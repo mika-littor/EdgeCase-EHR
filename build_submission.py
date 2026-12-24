@@ -30,6 +30,7 @@ ROOT_FILES = (
     "build_submission.py",
     "verify_artifact.py",
     "run_ehr.py",
+    "prepare_cohort.py",
 )
 STAGE_FILES = (
     ".gitignore",
