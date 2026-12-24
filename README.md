@@ -1,10 +1,12 @@
 # EdgeCase-EHR
 
+**[Open the full dataset on Hugging Face](https://huggingface.co/datasets/mikali/EdgeCase-EHR)** (4,831 encounters) | **[Browse the data files](https://huggingface.co/datasets/mikali/EdgeCase-EHR/tree/main/cohort)** | [How to load the data](#using-the-hugging-face-data)
+
 *At the Edge of Medical Understanding: Benchmark for Prediction and Insight Generation on Anomalous Cases*
 
 **EdgeCase-EHR** is a benchmark of 4,831 hospital encounters reconstructed from published case reports. It tests how well models predict outcomes from admission information and identify clinical insights in discharge summaries. **Case2EHR** is the pipeline that builds and checks the notes.
 
-[Full dataset on Hugging Face](https://huggingface.co/datasets/mikali/EdgeCase-EHR) | [Subset selected by CC BY-NC source metadata](https://huggingface.co/datasets/mikali/EdgeCase-EHR-BY-NC) | [Task definitions](task_labeling/README.md) | [Prediction prompts](zero_shot/README.md) | [Scoring](model_statistics/README.md)
+[Task definitions](task_labeling/README.md) | [Prediction prompts](zero_shot/README.md) | [Scoring](model_statistics/README.md)
 
 Each dataset row cites its source by PubMed Central identifier (PMCID), title and authors. The datasets omit the article bodies and supporting quotation fields. The accompanying `credits.jsonl.gz` files record each article's copyright and license notices. See [sources and terms](TERMS.md) for details.
 
@@ -35,7 +37,11 @@ Score the binary predictions on the **4,789 eligible encounters**. The reference
 
 ## Using the Hugging Face data
 
-Download the `cohort` directory from either dataset. Run this Python snippet from the repository root, adjusting the path to your local copy. It combines the compressed files and maps `case_report_pmcid` to the pipeline's `pmcid` field. Keep the resulting file and run directories outside version control.
+[Open the full dataset on Hugging Face](https://huggingface.co/datasets/mikali/EdgeCase-EHR) and download all 31 compressed JSONL files in the [`cohort` folder](https://huggingface.co/datasets/mikali/EdgeCase-EHR/tree/main/cohort). Together they contain 4,831 reconstructed notes and their task labels.
+
+For the [1,722-encounter subset](https://huggingface.co/datasets/mikali/EdgeCase-EHR-BY-NC) selected by CC BY-NC source metadata, download the 11 files in [its separate `cohort` folder](https://huggingface.co/datasets/mikali/EdgeCase-EHR-BY-NC/tree/main/cohort). These encounters are already included in the full dataset.
+
+Run this Python snippet from the repository root, adjusting the path to your local copy. It combines the compressed files and maps `case_report_pmcid` to the pipeline's `pmcid` field. Keep the resulting file and run directories outside version control.
 
 ```python
 import gzip
