@@ -6,7 +6,7 @@
 
 | Arms | Prompts |
 | --- | --- |
-| In-hospital mortality, operating-room surgery, sepsis | [Mortality](prompts/mortality.txt), [Surgery (as executed)](prompts/major_surgery.txt), [sepsis](prompts/sepsis.txt) |
+| In-hospital mortality, operating-room surgery, sepsis | [Mortality](prompts/mortality.txt), [Surgery](prompts/major_surgery.txt), [Sepsis](prompts/sepsis.txt) |
 | Acute heart failure, acute lung injury, acute kidney injury, acute liver failure | [AHF](prompts/ahf.txt), [ALI](prompts/ali.txt), [AKI](prompts/aki.txt), [ALF](prompts/alf.txt) |
 | Discharge diagnoses and ICD-10-CM categories | [Diagnosis names](prompts/diagnosis_text.txt), [ICD categories](prompts/icd_codes.txt) |
 | All-case POD and reference-surgery-positive POD | [Shared POD prompt (as executed)](prompts/pod.txt) |
@@ -17,7 +17,7 @@ The pooled acute organ failure reference combines the four component labels. Eac
 
 ## Inputs
 
-Pass the completed [task labeling dataset](../task_labeling/README.md) directory or a standalone JSONL or CSV file. Corrected records supply `pmcid` and `ehr` (or `generated_ehr_after_correction`). The sender projects Allergies, Chief Complaint, HPI, Past Medical History, Social History, Family History, Physical Exam, and Medications on Admission. Preparation records missing or duplicated headings. Projection is based on section boundaries. Later events written inside a retained section can remain in the input.
+Pass the completed [task labeling dataset](../task_labeling/README.md) directory or a standalone JSONL or CSV file. Corrected records supply `pmcid` and `ehr` (or `generated_ehr_after_correction`). The sender projects Allergies, Chief Complaint, History of Present Illness (HPI), Past Medical History, Social History, Family History, Physical Exam, and Medications on Admission. Preparation records missing or duplicated headings. Projection is based on section boundaries. Later events written inside a retained section can remain in the input.
 
 Previously frozen admission notes can instead supply `pmcid` and `admission_note` with the eight headings. For the surgery-positive POD arm, supply `operating_room_surgery` in the case records or pass a separate JSONL or CSV with `--routing`. Label text and the full discharge note stay out of the forecast request.
 
@@ -49,7 +49,7 @@ python run.py prepare --source ../task_labeling/runs/parent/dataset --settings g
 python run.py local --run-dir runs/local-gemma
 ```
 
-`results/forecasts.jsonl` contains the available terminal outcomes and strict parses. Raw responses, refusals, invalid formats, and truncated responses remain recorded. `results/manifest.json` reports coverage and hashes. The June and November runs supplied the base prompts and settings. Sepsis now uses the December S3 prompt. The [model identifiers](configs/model_identifiers.json) separate requested names from the returned snapshots and local revisions for all 20 settings. The local runner uses the recorded checkpoint settings on the available CUDA devices.
+`results/forecasts.jsonl` contains the available terminal outcomes and strict parses. Raw responses, refusals, invalid formats, and truncated responses remain recorded. `results/manifest.json` reports coverage and hashes. The [sepsis forecast](prompts/sepsis.txt) asks about sepsis or septic shock during this hospitalization. See the [reference labels and eligibility rules](../README.md#sepsis-prediction). The [model identifiers](configs/model_identifiers.json) separate requested names from the returned snapshots and local revisions for all 20 settings. The local runner uses the recorded checkpoint settings on the available CUDA devices.
 
 ## Discharge-note conclusions and hypotheses
 

@@ -14,8 +14,8 @@ This project audits the constructed EHRs against their source case reports. It a
 
 | Preset | Prompts | Detector format handling |
 | --- | --- | --- |
-| `parent` | [June workflow using the original schema](prompts/parent/) | All five valid responses required by default |
-| `extension` | [November extension using the revised schema](prompts/extension/) | Documented format recovery enabled by default |
+| `parent` | [June cohort with twelve sections](prompts/parent/) | All five valid responses required by default |
+| `extension` | [November cohort with eleven sections](prompts/extension/) | Documented format recovery enabled by default |
 
 Both presets request GPT-5.4 with reasoning effort `none` and a 10,000-token cap. Detection uses temperature 0.7 and XML responses. Correction and verification use strict JSON schemas. The recorded request IDs, message roles, and request settings are defined in [requests.py](pipeline/requests.py) and [configs](configs/).
 

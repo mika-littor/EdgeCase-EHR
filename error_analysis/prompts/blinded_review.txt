@@ -15,7 +15,7 @@ kind = binary_false_positive (reference 0, model predicted 1):
 - defensible: not explicitly named, but the note describes a course a clinician would likely call the outcome (for example infection with hypotension needing vasopressors and new organ dysfunction; creatinine clearly rising to an AKI level; pulmonary edema needing diuresis; death strongly implied, such as withdrawal of care with no discharge). Quote the evidence.
 - unclear: the note does not say enough to tell (for example it never says how the stay ended).
 kind = binary_false_negative (reference 1, model predicted 0):
-- real_miss: the note explicitly documents the outcome for this stay, arising after admission.
+- real_miss: the note explicitly documents the outcome for this stay. For sepsis and acute organ failure, the HPI does not already establish the diagnosis. Onset timing is irrelevant.
 - label_error: the note does not explicitly document it for this stay, or the HPI already documents it (should have been excluded).
 kind = dx_missed_reference (a reference discharge diagnosis that the judge found unmatched by the model's list; the judge matches a prediction to a reference when it names the same diagnosis):
 - real_miss: no predicted diagnosis names this condition, an equivalent, or a close variant.

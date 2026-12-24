@@ -166,7 +166,6 @@ def main():
     parser.add_argument("--copy-runs", type=Path, help="Only summarize existing admission-copy runs")
     parser.add_argument("--cohort", type=Path, required=True)
     parser.add_argument("--hpi-labels", type=Path)
-    parser.add_argument("--sepsis-labels", type=Path)
     parser.add_argument("--exclude", type=Path)
     parser.add_argument("--holdout", type=Path)
     parser.add_argument("--folds", type=int, default=5, help="Outer cross-validation folds (default: 5)")
@@ -185,9 +184,8 @@ def main():
         parser.error("Supply --forecasts and --compare together.")
     cohort = {r["pmcid"]: r for r in f.read_cohort(args.cohort)}
     hashes = {"cohort": sha(source_file(args.cohort))}
-    for path, key in ((args.hpi_labels, "hpi"), (args.sepsis_labels, "sepsis")):
-        if path:
-            hashes[key] = inputs.apply_hpi_labels(cohort, path, sepsis_only=key == "sepsis")["sha256"]
+    if args.hpi_labels:
+        hashes["hpi"] = inputs.apply_hpi_labels(cohort, args.hpi_labels)["sha256"]
     for name in ("exclude", "holdout"):
         if path := getattr(args, name):
             hashes[name] = sha(path)

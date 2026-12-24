@@ -45,9 +45,9 @@ def references(path):
     return labels, {"file": str(actual), "sha256": digest}
 
 
-def apply_hpi_labels(labels, path, *, sepsis_only=False):
-    """Join the five HPI labels or the later standalone R.4 export by PMCID."""
-    tasks = ("sepsis",) if sepsis_only else ("sepsis", "ahf", "ali", "aki", "alf")
+def apply_hpi_labels(labels, path):
+    """Join a complete set of sepsis and organ failure labels by PMCID."""
+    tasks = ("sepsis", "ahf", "ali", "aki", "alf")
     digest = sha(path)
     seen = set()
     for row in data_rows(path):
@@ -63,12 +63,10 @@ def apply_hpi_labels(labels, path, *, sepsis_only=False):
                 raise ValueError(f"Missing {task} label for {case}.")
             value = values[column] if column in values else values[task]
             label[column] = metrics.binary_reference(task, {column: value})
-        if sepsis_only:
-            continue
         label.pop(metrics.BINARY["aof"], None)
         label[metrics.BINARY["aof"]] = metrics.binary_reference("aof", label)
     if seen != labels.keys():
-        raise ValueError("Revised HPI labels must cover the entire reference cohort.")
+        raise ValueError("HPI labels must cover the entire reference cohort.")
     check_file(path, digest)
     return {"file": str(path), "sha256": digest}
 

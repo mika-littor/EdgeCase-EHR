@@ -1,11 +1,11 @@
 # Admission-only comparisons
 
-Run from the repository root in a separate Python 3.12 environment. The example uses the archived cohort CSV with corrected notes, the five explicit-HPI labels and the later sepsis-only export. Omit the overrides if the cohort already has all revised labels. Keep all inputs and outputs in an authorized data environment.
+Run from the repository root in a separate Python 3.12 environment. Use the [prepared cohort](../README.md#using-the-hugging-face-data) with its task labels. The comparison example requires completed GPT-6.2 Sol (medium) forecasts. Keep all inputs and outputs in an authorized data environment.
 
 ```text
 python -m pip install -r baselines/requirements.txt
-python baselines/run.py --cohort cohort.csv --hpi-labels hpi.csv --sepsis-labels r4.csv --output runs/baselines/full.json
-python baselines/run.py --cohort cohort.csv --sepsis-labels r4.csv --tasks sepsis --forecasts runs/s3 --compare gpt-6.2-sol medium --output runs/baselines/sepsis.json
+python baselines/run.py --cohort cohort.jsonl --output runs/baselines/full.json
+python baselines/run.py --cohort cohort.jsonl --tasks sepsis --forecasts runs/sepsis-sol-medium --compare gpt-6.2-sol medium --output runs/baselines/sepsis.json
 ```
 
 The first command after installation fits all eight binary tasks plus discharge timing and ICD categories. The second selects sepsis and adds a paired comparison with the named setting. Forecasts use the same saved-output recovery rules as [model statistics](../model_statistics/README.md). All scores are proportions. The difference is baseline minus comparator on their shared usable, eligible admissions. Binary intervals and paired F1 intervals use 50,000 admission resamples with seed 20261205. They condition on the fitted forecasts. The generator restarts for each interval, so endpoints can vary slightly from analyses using one stream across tasks.
@@ -19,7 +19,7 @@ The commands accept a cohort in the documented benchmark schema regardless of it
 3. Fit ridge regression on known postoperative days. Round to the nearest nonnegative integer. Compare with training-fold median and mode. Report both the known-surgery arm and a full arm gated by the surgery classifier. A predicted absence of surgery misses an eligible known day. A reference day of −1 is unknown.
 4. Fit ridge models for three-character ICD categories. Predict the training median number of categories, three in each benchmark fold. Compare with training-fold frequency and break frequency ties alphabetically. Report counts by training frequency, including categories unseen at training time. Whole-cohort frequency and day seven are descriptive checks.
 
-Add `--exclude runs/scores/temporal_screen.json` to remove flagged notes from both fit and test **after** assigning folds. Add `--holdout november.txt` for the later collection in place of cross-validation. The roster contains the 222 later cases, one PMCID per line. The revised sepsis holdout has only two positives among 221 eligible cases. The full, refitted unflagged and holdout F1 values are 20.07%, 18.57% and 20.00%. Full-cohort paired F1 against GPT-6.2 Sol medium differs by −8.89 percentage points (95% interval −15.33 to −2.39).
+Add `--exclude runs/scores/temporal_screen.json` to remove flagged notes from both fit and test **after** assigning folds. Add `--holdout november.txt` for the later collection in place of cross-validation. The roster contains the 222 later cases, one PMCID per line. The sepsis holdout has only two positives among 221 eligible cases. The full, refitted unflagged and holdout F1 values are 20.07%, 18.57% and 20.00%. Full-cohort paired F1 against GPT-6.2 Sol medium differs by −8.89 percentage points (95% interval −15.33 to −2.39).
 
 ## Diagnosis evidence in admission text
 

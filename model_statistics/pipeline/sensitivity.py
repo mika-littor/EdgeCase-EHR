@@ -82,13 +82,13 @@ def bootstrap(rows, labels, forecasts, judges):
         key = row["task"], row["analysis"], row["population"]
         if score > selected.get(key, -1):
             selected[key] = score
-    # The original binary table and the revised HPI analyses were resampled in separate runs.
-    original_binary = ("major_surgery", "mortality")
-    revised_binary = ("sepsis", "aof", "ahf", "ali", "aki", "alf")
-    order = {task: index for index, task in enumerate(original_binary + revised_binary)}
+    # Keep independent random streams for the two groups of endpoints.
+    surgery_mortality = ("major_surgery", "mortality")
+    sepsis_and_organs = ("sepsis", "aof", "ahf", "ali", "aki", "alf")
+    order = {task: index for index, task in enumerate(surgery_mortality + sepsis_and_organs)}
     generators = {
         group: np.random.default_rng(20261205)
-        for group in (original_binary, revised_binary)
+        for group in (surgery_mortality, sepsis_and_organs)
     }
     for row in sorted(rows, key=lambda item: order.get(item["task"], len(order))):
         task, analysis, population = row["task"], row["analysis"], row["population"]
@@ -97,7 +97,7 @@ def bootstrap(rows, labels, forecasts, judges):
             continue
         if analysis == "binary":
             rng = generators[
-                original_binary if task in original_binary else revised_binary
+                surgery_mortality if task in surgery_mortality else sepsis_and_organs
             ]
         else:
             rng = np.random.default_rng(20261205)

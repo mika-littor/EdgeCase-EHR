@@ -46,13 +46,10 @@ def main():
     parser.add_argument(
         "--hpi-labels",
         type=Path,
-        help="Revised PMCID-keyed sepsis and four organ references",
+        help="PMCID-keyed sepsis and four organ references",
     )
     parser.add_argument("--mentions", action="store_true", help="Stratify by surgery and diagnosis mentions")
     parser.add_argument("--confirmed-operations", type=Path, help="Reviewed operation PMCID CSV")
-    parser.add_argument("--sepsis-forecasts", type=Path, nargs="+",
-                        help="Replace the entire archived sepsis arm with S3 forecasts")
-    parser.add_argument("--sepsis-labels", type=Path, help="Apply standalone R.4 labels last")
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument(
         "--strict",
@@ -60,22 +57,13 @@ def main():
         help="Score strict forecasts without presentation recovery",
     )
     args = parser.parse_args()
-    if not args.forecasts and not args.judges and not args.sepsis_forecasts:
+    if not args.forecasts and not args.judges:
         parser.error("Supply at least one forecast or judge run.")
     labels, ref = inputs.references(args.references)
     hpi_labels = (
         inputs.apply_hpi_labels(labels, args.hpi_labels) if args.hpi_labels else None
     )
-    sepsis = (inputs.apply_hpi_labels(labels, args.sepsis_labels, sepsis_only=True)
-              if args.sepsis_labels else None)
     forecasts, forecast_files = inputs.forecasts(args.forecasts, labels, args.strict)
-    s3_files = []
-    if args.sepsis_forecasts:
-        revised, s3_files = inputs.forecasts(args.sepsis_forecasts, labels, args.strict)
-        if not revised or any(key[0] != "sepsis" for key in revised):
-            parser.error("--sepsis-forecasts requires a nonempty sepsis-only run.")
-        forecasts = {k: v for k, v in forecasts.items() if k[0] != "sepsis"}
-        forecasts.update(revised)
     judges, judge_files = inputs.judgments(args.judges, labels)
     results = [
         *report.forecast_statistics(labels, forecasts),
@@ -112,8 +100,6 @@ def main():
         {
             "references": ref,
             "hpi_labels": hpi_labels,
-            "sepsis_labels": sepsis,
-            "sepsis_forecasts": s3_files,
             "temporal_screen": temporal,
             "bootstrap": {"seed": 20261205, "replicates": 50000}
             if args.bootstrap

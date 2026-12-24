@@ -2,15 +2,11 @@
 
 *At the Edge of Medical Understanding: Benchmark for Prediction and Insight Generation on Anomalous Cases*
 
-Research software for the paper. The pipeline converts eligible PubMed Central case reports into structured discharge summaries and uses them to benchmark clinical outcome forecasting and insight generation.
+**EdgeCase-EHR** is a benchmark of 4,831 hospital encounters reconstructed from published case reports. It tests how well models predict outcomes from admission information and identify clinical insights in discharge summaries. **Case2EHR** is the pipeline that builds and checks the notes.
 
-- [Quick start](#quick-start) runs the offline smoke test.
-- [Repository layout](#repository-layout) links to every stage and says what each needs.
-- [Reproduction workflow](#reproduction-workflow) connects acquisition, reconstruction, correction, labeling, forecasting and judging.
-- [Recalculate scores from saved outputs](#recalculate-scores-from-saved-outputs) reproduces the paper's tables from saved runs.
-- [Fine-tune open models](#fine-tune-open-models) trains and scores the fine-tuned comparison models.
-- [Analyze errors](#analyze-errors) checks whether forecast errors are real.
-- [Inputs and compute](#inputs-and-compute) lists external data, credentials and compute requirements.
+[Full dataset on Hugging Face](https://huggingface.co/datasets/mikali/EdgeCase-EHR) | [Subset selected by CC BY-NC source metadata](https://huggingface.co/datasets/mikali/EdgeCase-EHR-BY-NC) | [Task definitions](task_labeling/README.md) | [Prediction prompts](zero_shot/README.md) | [Scoring](model_statistics/README.md)
+
+Each dataset row cites its source by PubMed Central identifier (PMCID), title and authors. The datasets omit the article bodies and supporting quotation fields. The accompanying `credits.jsonl.gz` files record each article's copyright and license notices. See [sources and terms](TERMS.md) for details.
 
 ## Quick start
 
@@ -21,7 +17,54 @@ python -m pip install -r requirements.txt
 python verify_artifact.py
 ```
 
-The smoke test uses an invented report and a cached empty search in a temporary directory. It exercises the EHR workflow through export and verifies that a changed export fails its integrity check. It checks XML normalization, request preparation, deterministic diagnosis labeling, fine-tuning targets, the error-analysis tools, and scoring using saved synthetic outcomes. It runs on a CPU and uses no API keys, model weights, or study data. Successful execution ends with `Offline artifact checks passed.`
+This offline test uses synthetic records and checks the pipeline from data preparation through scoring. It needs no credentials, GPU or study data. Look for `Offline artifact checks passed.`
+
+## Sepsis prediction
+
+**At admission**, the [forecasting prompt](zero_shot/prompts/sepsis.txt) asks whether the patient will have sepsis or septic shock during this hospitalization. The model sees eight admission sections and answers `1` for yes or `0` for no.
+
+**At discharge**, the [labeling prompt](task_labeling/prompts/sepsis.txt) reads the full reconstructed note to determine the reference label. The history of present illness (HPI) determines whether the case is eligible for scoring.
+
+| Reference label | Definition | Encounters |
+| --- | --- | ---: |
+| `1` | The note confirms sepsis or septic shock for this hospitalization and the HPI does not already establish the diagnosis. | 74 |
+| `0` | The note does not confirm a current diagnosis. Infection alone, suspected or ruled-out sepsis, and prior episodes fall here. | 4,715 |
+| `-1` | The HPI explicitly establishes sepsis or septic shock for this hospitalization. Exclude the encounter from scoring. | 42 |
+
+Score the binary predictions on the **4,789 eligible encounters**. The reference depends on documented diagnosis, regardless of when symptoms began.
+
+## Using the Hugging Face data
+
+Download the `cohort` directory from either dataset. Run this Python snippet from the repository root, adjusting the path to your local copy. It combines the compressed files and maps `case_report_pmcid` to the pipeline's `pmcid` field. Keep the resulting file and run directories outside version control.
+
+```python
+import gzip
+import json
+from pathlib import Path
+
+parts = sorted(Path("path/to/cohort").glob("*.jsonl.gz"))
+if not parts:
+    raise FileNotFoundError("Check the path to the cohort directory")
+with open("cohort.jsonl", "x", encoding="utf-8") as out:
+    for part in parts:
+        with gzip.open(part, "rt", encoding="utf-8") as rows:
+            for line in rows:
+                row = json.loads(line)
+                row["pmcid"] = row.pop("case_report_pmcid")
+                print(json.dumps(row, ensure_ascii=False), file=out)
+```
+
+The full `ehr` contains outcomes. Use the following offline command to prepare sepsis forecasts in a fresh directory. It extracts the eight admission sections and saves them to `runs/sepsis/inference/admission_notes.jsonl` for inspection.
+
+```text
+python zero_shot/run.py prepare --source cohort.jsonl --tasks sepsis --settings gpt-5.4:none --run-dir runs/sepsis
+```
+
+See the [forecasting guide](zero_shot/README.md) to run inference. Once forecasts are complete, score them against the labels in the same cohort.
+
+```text
+python model_statistics/run.py --references cohort.jsonl --forecasts runs/sepsis --output-dir runs/scores
+```
 
 ## Repository layout
 
@@ -39,38 +82,29 @@ The smoke test uses an invented report and a cached empty search in a temporary 
 | Fine-tune open models | [fine_tuning/run.py](fine_tuning/run.py) · [Usage](fine_tuning/README.md) | LoRA adapters, out-of-fold forecasts and paired comparisons |
 | Analyze forecast errors | [error_analysis/run.py](error_analysis/run.py) · [Usage](error_analysis/README.md) | Error statistics, LLM error types and blinded review samples |
 | Recalculate benchmark statistics | [model_statistics/run.py](model_statistics/run.py) · [Usage](model_statistics/README.md) | `per_model.csv` and `per_model.json` |
-| Validate on MIMIC-IV | [external_validation/](external_validation/README.md) | Cohort selection and scores for Tables F.4 and G.1 |
+| Validate on MIMIC-IV | [external_validation/](external_validation/README.md) | Cohort selection and discharge-note validation |
 
-Prompts are stored as plain text or YAML so reviewers can inspect the exact model inputs. JSON files hold settings and schemas. The executable workflow is Python.
+The stage guides link to the prompts used for each task. Model settings and output schemas are stored in JSON files.
 
-The runners accept new cohorts in the same case-report and EHR schemas. They take input files, run directories and local assets as arguments. The examples use the study settings for replay. The stage guides describe the input fields and where to set date ranges, model settings, folds and sample sizes.
-
-| Goal | Inputs and runtime |
-| --- | --- |
-| Check the software offline | Python 3.12, the pinned packages in requirements.txt and the invented examples in verify_artifact.py |
-| Recompute benchmark scores | Saved labels, forecasts and judge outputs, with NumPy for bootstrap intervals and SciPy for the diagnosis rank correlation |
-| Fit supervised baselines or run ICD retrieval | Admission views and references, pinned packages in baselines/requirements.txt, and local SapBERT files for retrieval |
-| Fine-tune open models | Admission views and references, pinned packages in fine_tuning/requirements.txt, and CUDA GPUs with 48 GB each |
-| Analyze errors | Saved forecasts and judge outputs; `OPENAI_API_KEY` only to send LLM error-typing requests |
-| Regenerate model outputs | The configured model and provider access, or the local checkpoint and compatible GPU runtime described in the stage guide |
+To build a new cohort, follow the workflow below. To evaluate the existing cohort, start with the [Hugging Face instructions](#using-the-hugging-face-data).
 
 ## Reproduction workflow
 
 ### Build and verify an EHR cohort
 
-[run_ehr.py](run_ehr.py) runs PMC acquisition, eligibility filtering, both EHR construction steps, and error detection, correction, and verification. From the supplement root, the following command reproduces the procedure used for the November 23–30 update. It requires network access and `OPENAI_API_KEY` for new model batches. The dates are inclusive. Repeat the same command and directory to resume.
+[run_ehr.py](run_ehr.py) runs PMC acquisition, eligibility filtering, both EHR construction steps, and error detection, correction, and verification. This example covers November 23 through 30, 2026. It requires network access and `OPENAI_API_KEY` for new model batches. The dates are inclusive. Repeat the same command and directory to resume.
 
 ```text
 python run_ehr.py run --cohort extension --start-date 2026-11-23 --end-date 2026-11-30 --run-dir runs/ehr-update
 ```
 
-To check an existing run offline, use the command below. It verifies the three dataset manifests, file hashes, completion audits, and handoffs. The release file is `04_standardized/curated_ehrs.jsonl` inside the run directory. The November 23–30 wave contributes the final 26 of the 4,831 benchmark encounters. Runs created with older software can still verify their three stage exports. Rerun the original build command to add the standardized release file.
+To check an existing run offline, use the command below. It verifies the three dataset manifests, file hashes, completion audits, and handoffs. The release file is `04_standardized/curated_ehrs.jsonl` inside the run directory. The November 23–30 wave contributes the final 26 of the 4,831 benchmark encounters.
 
 ```text
 python run_ehr.py verify --run-dir runs/ehr-update
 ```
 
-Prepare the parent and extension runs separately. Their configs preserve the recorded collection windows, prompts, and schema variants. The benchmark covers June 1 through November 30, 2026, inclusive. Use the frozen 4,831-PMCID roster for evaluating the paper. The historical acquisition presets cover a broader parent window and the extension through November 22. Use the explicit dates above for the final wave. Across the benchmark windows, 5,298 cleaned reports entered reconstruction, 5,234 yielded notes, 373 were excluded by the audit, 23 remained unresolved, and seven lacked complete ICD coding. Pass the standardized corrected notes to task labeling.
+Prepare the parent and extension runs separately. Their configs preserve the recorded collection windows, prompts, and schema variants. The benchmark covers June 1 through November 30, 2026, inclusive. Use the frozen 4,831-PMCID roster for evaluating the paper. The acquisition presets cover a broader parent window and the extension through November 22. Use the explicit dates above for the final wave. Across the benchmark windows, 5,298 cleaned reports entered reconstruction, 5,234 yielded notes, 373 were excluded by the audit, 23 remained unresolved, and seven lacked complete ICD coding. Pass the standardized corrected notes to task labeling.
 
 ### Generate reference labels and run admission forecasts
 
@@ -85,7 +119,7 @@ python zero_shot/run.py watch --provider openai --run-dir runs/admission
 
 The label dataset contains the reference values and the corrected notes. Forecast preparation extracts the eight admission sections and uses the reference surgery label to route the conditional postoperative-day arm. The forecast export and its coverage manifest are under `runs/admission/results/`.
 
-[settings.json](zero_shot/configs/settings.json) records 20 settings. `python zero_shot/run.py list-settings` prints them, and `--settings` accepts any of them. For example, the three GPT-6.2 settings added in December run together:
+Use `python zero_shot/run.py list-settings` to see the 20 available [settings](zero_shot/configs/settings.json). The [model identifiers](zero_shot/configs/model_identifiers.json) link each setting to its response identifier or checkpoint. To run three settings together, use the following commands.
 
 ```text
 python zero_shot/run.py prepare --source runs/labels/dataset --settings gpt-6.2-sol:high gpt-6.2-astra:low gpt-6.2-astra:high --run-dir runs/gpt-6.2
@@ -105,24 +139,21 @@ python judges/run.py evaluate --run-dir runs/diagnosis-judge
 ## Recalculate scores from saved outputs
 
 ```text
-python model_statistics/run.py --references path/to/cohort.csv --hpi-labels path/to/revised-hpi-labels.csv --sepsis-labels path/to/r4.csv --forecasts runs/admission runs/conclusions --sepsis-forecasts runs/s3 --judges runs/diagnosis-judge runs/conclusion-judge --output-dir runs/paper-scores
+python model_statistics/run.py --references runs/labels/dataset --forecasts runs/admission --judges runs/diagnosis-judge --output-dir runs/paper-scores
 ```
 
-Paths in this example refer to your completed runs. Provide only the forecast arms and judge outputs you have. The statistics runner verifies available manifests and reports missing, unusable, and unresolved records. The binary results, ICD categories, exact-name diagnosis results, both POD arms, and judge metrics each retain their paper denominators. Set `--strict` to omit presentation recovery. The default 12 admission arms include a separate pooled organ-failure prompt. The conclusions forecast uses `--tasks conclusions` and takes the corrected discharge note. The matching references come from full-report clinical-course extraction. Run `judges/run.py prepare --protocol conclusions` for the per-reference binary judge. Use the 17 original settings together to reproduce the common-cohort comparison in Table N.1.
+Supply completed runs from the same cohort. The scorer checks manifests and reports missing predictions, unusable outputs and unresolved judgments. Use `--strict` to accept only outputs that passed the initial format checks.
+
+For insight generation, `--tasks conclusions` uses the full corrected discharge note. The [reference insights](conclusion_labeling/README.md) come from the case reports. The [conclusion judge](judges/README.md) checks whether the model recovered each insight.
 
 Use `--bootstrap` for the 50,000-replicate admission-level intervals in Appendix K.1. Supply the frozen admission views with `--admission-notes` for the temporal screen and sensitivity scores in Appendix K.2. See the [statistics instructions](model_statistics/README.md).
 
-The manuscript's `sdbench_diagnosis_pair_discharge_ehr.yaml` is included as [diagnosis_pair_discharge_ehr.yaml](judges/prompts/diagnosis_pair_discharge_ehr.yaml).
+### Full-cohort checks
 
-### Benchmark cross-check
-
-When scoring the original November 30 cohort CSV, supply the accompanying revised explicit-HPI labels with `--hpi-labels path/to/revised-hpi-labels.csv`. The scorer reconciles all five revised labels by PMCID and rebuilds the pooled reference. If the five-label export predates R.4, apply the later standalone sepsis file with `--sepsis-labels`. A fresh task-labeling export already contains these labels.
-
-- **Revised sepsis.** Of 4,831 notes, 74 are positive, 4,715 negative and 42 excluded. GPT-6.2 Sol (medium) had 53 TP, 239 FP and 21 FN. F1 was 28.96% (95% interval 22.81–34.97%) overall and 27.61% on unflagged notes.
-- **Any AOF, Table 2.** There are 210 positives, 4,546 negatives and 75 exclusions. GPT-6.2 Sol (medium) yields 169 TP, 754 FP and 41 FN, or 29.83% positive-class F1. Seven cases with both a positive and an excluded component count as positive.
+- **Sepsis.** GPT-6.2 Sol (medium) produced 53 true positives, 239 false positives and 21 false negatives. Positive-class F1 was 28.96% (95% interval 22.81 to 34.97%).
+- **Any acute organ failure, Table 2.** There are 210 positives, 4,546 negatives and 75 exclusions. GPT-6.2 Sol (medium) yields 169 true positives, 754 false positives and 41 false negatives, or 29.83% positive-class F1. A positive component takes precedence over an excluded component.
 - **Postoperative day, Table J.3.** Both arms score 923 known days. The full arm also scores 2,115 no-surgery encounters in its 3,038-case analysis. Unknown reference days are excluded.
-- **Insight recovery, Table N.1.** The full cohort contains 47,925 reference statements. Across the 17 original settings, 82,114 usable lists recover 322,609 of 814,601 reference instances. The common cohort has 4,818 cases and 47,801 references per setting. Claude Opus 4.7 (off) recovers 47.32% on that cohort.
-- **Insight recovery for the December settings.** On the same 4,818 cases and 47,801 references, GPT-6.2 Sol (high) recovers 41.43%, GPT-6.2 Astra (low) 39.69% and GPT-6.2 Astra (high) 41.69%.
+- **Insight recovery.** The cohort contains 47,925 reference statements. Use the same set of cases for each model in a paired comparison.
 
 ## Fine-tune open models
 
@@ -138,9 +169,9 @@ The stage guide continues with inference, scoring, pooling, the Table 2 values, 
 ## Analyze errors
 
 The [error-analysis tools](error_analysis/README.md) check whether forecast errors are real errors or artifacts of the pipeline, the reference labels or the diagnosis judge:
-- `outcomes` gives error statistics for several forecast sets;
-- `typing` has an LLM type each diagnosis and ICD-10-CM error;
-- `blinded` samples errors that only one of two settings made, for review without knowing the setting;
+- `outcomes` gives error statistics for several forecast sets.
+- `typing` has an LLM type each diagnosis and ICD-10-CM error.
+- `blinded` samples errors that only one of two settings made, for review without knowing the setting.
 - `mechanics` checks finish reasons and token caps.
 
 ```text
@@ -149,25 +180,15 @@ python error_analysis/run.py blinded sample --cohort cohort.csv --first "astra=r
 
 ## External validation
 
-The [MIMIC-IV validation runners](external_validation/README.md) reproduce cohort selection and scoring for Tables F.4 and G.1 with separately authorized MIMIC-IV data.
+The [external validation guide](external_validation/README.md) describes cohort selection, discharge-note recognition and scoring with separately authorized MIMIC-IV data. Scoring saved results requires matching prompt and cohort hashes.
 
 ## Inputs and compute
 
-- The acquisition stage needs network access and pinned pandas. The core offline smoke test needs no additional dependencies. The optional baseline and sensitivity analyses use [additional packages](baselines/requirements.txt). Building the clinical terminology index requires SQLite with FTS5 and the external terminology files. The [asset notes](TERMS.md) identify their sources and terms.
+- The acquisition stage needs network access and pinned pandas. The offline smoke test uses the same pinned pandas dependency. The optional baseline and sensitivity analyses use [additional packages](baselines/requirements.txt). Building the clinical terminology index requires SQLite with FTS5 and the external terminology files. The [asset notes](TERMS.md) identify their sources and terms.
 - Model-backed stages require access to the configured model and the corresponding API credential. Preparation is local. The stage READMEs describe commands that submit or resume paid jobs and where receipts are written. Use one writable output directory per run.
 - Local forecasts need a supported Python and CUDA environment with sufficient GPU memory. They require PyTorch with BF16 support, Accelerate, and Transformers with Gemma 4 support. Checkpoint revisions, seeds, decoding options, and token caps are in the [settings](zero_shot/configs/settings.json). The local runner loads the recorded checkpoint in BF16. Device placement adapts to available GPUs.
 - Fine-tuning needs two 48 GB GPUs for Qwen3.5-9B and four for the 27B models, plus vLLM for inference. The [stage guide](fine_tuning/README.md) lists the time per fold.
 - Exact numerical replay uses the frozen cohort, model responses, accepted retries, and saved judge outputs. Fresh API runs can differ, and live PMC enumeration can change. The package supplies code and formulas. Case-level study data, raw responses, model weights, licensed terminology, and human annotations are external inputs.
-
-## December reviewer analyses
-
-The revised [R.4 reference](task_labeling/prompts/sepsis.txt) counts an explicitly confirmed current sepsis or septic shock diagnosis when the HPI does not already establish it. Onset after arrival is no longer required. An established current diagnosis in the HPI is excluded. The [S3 admission forecast](zero_shot/prompts/sepsis.txt) asks about the same hospitalization. To prepare a new run, use a fresh directory.
-
-```text
-python zero_shot/run.py prepare --source cohort.csv --tasks sepsis --settings all --run-dir runs/s3
-```
-
-Preparation is offline. For saved outputs, follow the [statistics instructions](model_statistics/README.md) to replace the earlier sepsis arm, reproduce the temporal and admission-cue splits, and score capped insight lists. The [baseline guide](baselines/README.md) covers the five-fold fits, November holdout, paired intervals, ICD retrieval and admission-copy checks. [Model identifiers](zero_shot/configs/model_identifiers.json) connect each of the 20 request settings to the observed response identifier or checkpoint revision.
 
 ## Build the software archive
 
@@ -175,4 +196,4 @@ Preparation is offline. For saved outputs, follow the [statistics instructions](
 python build_submission.py --output ../acl_software.zip
 ```
 
-The builder packages the reviewed paths listed in `SHA256SUMS`, covering source, documentation, prompts, configs, and the smoke test. It verifies the checksums before packaging and writes fixed ZIP metadata. After editing a listed file, or adding one, update its line in `SHA256SUMS`. For two-way anonymized review, submit the source ZIP without Git metadata. Package any authorized data supplement in its own archive. Any repository link in the review submission must be anonymized. [ACL Rolling Review supplementary-material guidance](https://aclrollingreview.org/cfp#optional-supplementary-materials-appendices-software-and-data) · [Responsible NLP checklist](https://aclrollingreview.org/responsibleNLPresearch/)
+The builder verifies the files listed in `SHA256SUMS` and packages them with fixed ZIP metadata. Update the manifest when you change the software or documentation. The archive contains no study records.

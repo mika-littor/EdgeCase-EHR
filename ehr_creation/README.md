@@ -31,7 +31,7 @@ python run.py watch --run-dir runs/parent
 
 The main output is `dataset/constructed_ehrs.jsonl`. The same folder contains `all_input_statuses.jsonl`, `model_rejections.jsonl`, diagnosis and structure audit subsets, and the completion manifest. Raw model responses and attempt histories are in `batches/`. These are the constructed notes that feed the subsequent clinical error-detection and correction pipeline.
 
-## Project saved notes to the revised schema
+## Convert saved notes to the eleven-section format
 
 [project_schema.py](project_schema.py) implements the manuscript's projection for saved June notes. It removes the dedicated procedure section and leaves the text of the retained sections as saved. It writes a separate JSONL file for this revision. For corrected notes, specify `--field generated_ehr_after_correction`. The release standardizes corrected notes after auditing. The top-level cohort runner writes these to `04_standardized/curated_ehrs.jsonl` for labeling and evaluation.
 

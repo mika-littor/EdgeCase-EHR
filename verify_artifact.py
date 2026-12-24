@@ -357,7 +357,7 @@ def verify_scoring(work, labels):
     assert maximum_matching(2, 2, [(0, 0), (0, 1), (1, 0)]) == [(0, 1), (1, 0)]
 
 
-def verify_revised_protocols(work):
+def verify_benchmark_protocols(work):
     from contextlib import closing
     from judges.pipeline import ledger
     from judges.pipeline.protocols import Judges
@@ -519,19 +519,31 @@ def verify_feedback(work):
     from model_statistics.pipeline import inputs, mentions
     from model_statistics.code import agreement, insights
 
-    # A later sepsis-only export may supersede the five-column file.
-    revised = work / "sepsis.csv"
-    labels = {CASE: {"sepsis": 0, "acute_lung_injury": 1}}
-    revised.write_text(f"pmcid,sepsis\n{CASE},1\n", encoding="utf-8")
-    inputs.apply_hpi_labels(labels, revised, sepsis_only=True)
-    assert labels[CASE] == {"sepsis": 1, "acute_lung_injury": 1}
-    for body in ("", f"{CASE},2\n", f"{CASE},1\n{CASE},1\n", "PMC123,0\n"):
-        revised.write_text("pmcid,sepsis\n" + body, encoding="utf-8")
+    from external_validation.code.mimic_cohort import PROMPTS
+
+    # Match the prompts used to produce the benchmark labels and forecasts.
+    assert PROMPTS == ROOT / "task_labeling/prompts"
+    assert sha(PROMPTS / "sepsis.txt") == (
+        "75e6fd8fa1f93d2bd14d3309fcbbfd96d55522e3198adc0bb47d2bf2dcb46cc0"
+    )
+    assert sha(ROOT / "zero_shot/prompts/sepsis.txt") == (
+        "7e178f2e3bbc70ec89f9a5ec2f13df051f72e750b189779fcff3a34aeb94606c"
+    )
+
+    refs = work / "clinical_labels.csv"
+    labels = {CASE: {"sepsis": 0}}
+    header = "pmcid,sepsis,ahf,ali,aki,alf\n"
+    row = f"{CASE},1,0,1,0,0\n"
+    refs.write_text(header + row, encoding="utf-8")
+    inputs.apply_hpi_labels(labels, refs)
+    assert labels[CASE]["sepsis"] == labels[CASE]["pooled_acute_organ_failure"] == 1
+    for body in ("", f"{CASE},2,0,0,0,0\n", row * 2, "PMC123,0,0,0,0,0\n"):
+        refs.write_text(header + body, encoding="utf-8")
         try:
-            inputs.apply_hpi_labels(labels, revised, sepsis_only=True)
+            inputs.apply_hpi_labels(labels, refs)
         except ValueError:
             continue
-        raise AssertionError("Accepted invalid sepsis reference roster.")
+        raise AssertionError("Accepted invalid clinical reference roster.")
 
     profiles = load(ROOT / "zero_shot/configs/settings.json")["settings"]
     identifiers = load(ROOT / "zero_shot/configs/model_identifiers.json")
@@ -539,7 +551,6 @@ def verify_feedback(work):
     assert {(r["requested_model"], r["setting"], r["local_revision"]) for r in identifiers} == {
         (p["model"], p["effort"], p.get("revision", "")) for p in profiles.values()
     }
-    assert sha(ROOT / "task_labeling/prompts/sepsis.txt") != sha(ROOT / "external_validation/prompts/sepsis.txt")
     fields = {"Chief Complaint": "Planned surgery.", "History of Present Illness": "Pain."}
     assert mentions.surgery_cue(fields)
     fields["Chief Complaint"] = "History of surgery."
@@ -668,7 +679,7 @@ def main():
         labels, xml = verify_preparation(work)
         verify_extraction(work, xml)
         verify_scoring(work, labels)
-        verify_revised_protocols(work)
+        verify_benchmark_protocols(work)
         verify_feedback(work)
         verify_fine_tuning(work)
         verify_error_analysis(work)

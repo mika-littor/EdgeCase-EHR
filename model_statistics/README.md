@@ -22,25 +22,21 @@ python run.py --references ../task_labeling/runs/parent/dataset --forecasts ../z
 The coverage fields distinguish missing records, invalid outputs, and unresolved judgments. Empty lists and an explicit POD `None` count as usable. Undefined ratios appear as empty cells in CSV and `null` in JSON. The runner works offline.
 
 
-## Replaying the November 30 analysis
+## Scoring sepsis
 
-For an archived cohort that predates the explicit-HPI relabeling, add `--hpi-labels revised/cohort_labels.csv`. The file must contain exactly one row per cohort PMCID, with sepsis, AHF, ALI, AKI and ALF columns (the full output column names are also accepted). New label exports can be scored directly.
-
-Add `--bootstrap` to attach percentile interval columns to the highest observed score in each supplied Table 2 endpoint and population, including ties. Each interval uses 50,000 admission-level resamples, seed 20261205, and a fixed winning setting. All diagnoses from a sampled admission stay together. The original and revised binary analyses use separate seeded streams in table order. Other endpoints restart the generator for each interval. Percentile endpoints can differ slightly from the manuscript’s archived draws. Use all settings and the completed judgments to select the published winners.
-
-Add `--admission-notes first/inference/admission_notes.jsonl final/inference/admission_notes.jsonl` to check the eight headings and run the temporal expression screen. The files together must cover the reference roster exactly once. The runner writes matched rule names by section to `temporal_screen.json` and binary rows for both `flagged` and `unflagged` populations. Table K.1 uses GPT-6.2 Sol (medium).
-
-## Revised sepsis and admission cues
-
-From the repository root, replay the revised sepsis run with the following command. Its two-column references file contains `pmcid,sepsis`. Use a fresh output directory.
+From the repository root, use the [prepared cohort](../README.md#using-the-hugging-face-data) and a completed forecast run. The [labeling prompt](../task_labeling/prompts/sepsis.txt) defines the reference. The [admission prompt](../zero_shot/prompts/sepsis.txt) produces a binary prediction. The scorer excludes cases labeled `-1` because the history of present illness (HPI) already establishes the diagnosis.
 
 ```text
-python model_statistics/run.py --references r4.csv --sepsis-forecasts runs/s3 --admission-notes runs/s3/inference/admission_notes.jsonl --bootstrap --output-dir runs/scores
+python model_statistics/run.py --references cohort.jsonl --forecasts runs/sepsis --admission-notes runs/sepsis/inference/admission_notes.jsonl --bootstrap --output-dir runs/scores
 ```
 
-For a combined analysis, supply the original cohort under `--references` and other forecasts under `--forecasts`. Apply the five-column update with `--hpi-labels` if necessary, then the two-column update with `--sepsis-labels r4.csv`. The latter affects sepsis only. Each label update must cover every PMCID once. The optional `--sepsis-forecasts` replaces the **entire** older sepsis arm, so pass all the S3 settings you intend to score. A prepared run still requires completed forecasts before scoring.
+## Confidence intervals and admission cues
 
-The temporal screen flagged 440 of 4,831 notes. Its expressions can match a prior hospitalization. A flag identifies a candidate for review. The separate physician review remains in progress. On the revised sepsis arm, 4,356 unflagged and 433 flagged notes are eligible. Bootstrap intervals use the full eligible population. A supervised refit after exclusions uses [baselines/run.py](../baselines/run.py).
+Add `--bootstrap` to attach percentile interval columns to the highest observed score in each supplied Table 2 endpoint and population, including ties. Each interval uses 50,000 admission-level resamples, seed 20261205, and a fixed winning setting. All diagnoses from a sampled admission stay together. Surgery and mortality share one random stream. Sepsis and organ failure share another. Other endpoints restart the generator for each interval. Percentile endpoints can differ slightly from the manuscript’s archived draws. Use all settings and the completed judgments to select the published winners.
+
+Add `--admission-notes runs/sepsis/inference/admission_notes.jsonl` to check the eight headings and run the temporal expression screen. The files together must cover the reference roster exactly once. The runner writes matched rule names by section to `temporal_screen.json` and binary rows for both `flagged` and `unflagged` populations. Table K.1 uses GPT-6.2 Sol (medium).
+
+The temporal screen flagged 440 of 4,831 notes for review. A match may refer to a prior hospitalization. Of the 4,789 encounters eligible for sepsis scoring, 433 were flagged and 4,356 were unflagged. Bootstrap intervals use the full eligible population. See the [baseline guide](../baselines/README.md) for refitting after exclusions.
 
 Add `--mentions` with `--admission-notes` to write `mentions.json`. Use `--confirmed-operations reviewed.csv` for the paper's broader surgery-cue split. This external CSV has one `pmcid` per reviewed surgery-positive note. The analysis combines the 209 reviewed operations with planned or completed operation wording in the chief complaint or HPI. The combined screen identified 860 notes and left 3,971 without a cue. Each stratum includes its own always-positive F1. Omitting this CSV gives the automated screen alone.
 
