@@ -1,4 +1,6 @@
-# From Case Reports to EHR-Structured Notes: A Public Benchmark for Clinical Outcome Prediction and Insight Generation
+# EdgeCase-EHR
+
+*At the Edge of Medical Understanding: Benchmark for Prediction and Insight Generation on Anomalous Cases*
 
 Research software for the paper. The pipeline converts eligible PubMed Central case reports into structured discharge summaries and uses them to benchmark clinical outcome forecasting and insight generation.
 
