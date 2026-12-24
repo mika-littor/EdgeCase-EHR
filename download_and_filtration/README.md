@@ -1,10 +1,10 @@
 # PMC case-report download and filtration
 
-The two presets retain the publication windows and settings from the completed acquisition runs. Use a separate output directory for each cohort.
+The two presets and the final window below cover the paper's collection period, June 1 through November 30, 2026. They keep the model and batch settings of the completed acquisition runs. Use a separate output directory for each cohort.
 
 | Preset | Inclusive publication window |
 | --- | --- |
-| `parent` | 2025-09-01 to 2026-10-23 |
+| `parent` | 2026-06-01 to 2026-10-23 |
 | `extension` | 2026-10-24 to 2026-11-22 |
 
 PMC ESearch uses the CC BY-NC, CC BY-NC-SA and CC BY-NC-ND metadata filters to find candidate reports and excludes embargoed records. These filters describe how candidates were selected. Each article has its own [copyright and license notices](../TERMS.md). The downloader retrieves published JATS XML from the PMC AWS service. It selects XML with `article-type="case-report"` and requires the earliest electronic or print publication interval to fall wholly inside the selected window. The frozen extractor includes abstract and body text, tables, and figure captions. Live PMC results can differ from the published snapshots as records and article versions change. [NCBI ESearch documentation](https://www.ncbi.nlm.nih.gov/sites/books/NBK25499/) · [PMC AWS service](https://pmc.ncbi.nlm.nih.gov/tools/pmcaws/)
