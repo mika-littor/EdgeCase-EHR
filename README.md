@@ -30,7 +30,7 @@ Work from the repository root in a fresh **Python 3.12** environment. Install th
 python -m pip install -r requirements.txt huggingface_hub
 ```
 
-Download the cohort and prepare the input file for the tasks. If the dataset is private, first run `hf auth login` with an account that has access.
+Sign in on the [EdgeCase-EHR dataset page](https://huggingface.co/datasets/mikali/EdgeCase-EHR) and request access. Approval is automatic. Run `hf auth login` with the same account, then download and prepare the cohort.
 
 ```bash
 hf download mikali/EdgeCase-EHR --repo-type dataset --include "cohort/*.jsonl.gz" --local-dir runs/data
@@ -51,21 +51,9 @@ To check the installation without the dataset, API credentials or a GPU, run `py
 
 The snapshot covers case reports first published **June 1 through November 30, 2026, inclusive**. These are publication dates. The hospital stays may have occurred earlier. Each row represents one encounter and cites the source by PubMed Central identifier (PMCID), title and authors.
 
-| Choose one dataset | Encounters | Compressed JSONL files |
-| --- | ---: | --- |
-| [Full benchmark](https://huggingface.co/datasets/mikali/EdgeCase-EHR) | 4,831 | [31 files](https://huggingface.co/datasets/mikali/EdgeCase-EHR/tree/main/cohort) |
-| [Subset selected by the CC BY-NC designation in source metadata](https://huggingface.co/datasets/mikali/EdgeCase-EHR-BY-NC) | 1,722 | [11 files](https://huggingface.co/datasets/mikali/EdgeCase-EHR-BY-NC/tree/main/cohort) |
-
-The full benchmark includes every encounter in the subset. Keep the two downloads separate. Each dataset omits article bodies and supporting quotation fields. Its `credits.jsonl.gz` file links to the articles and records their individual copyright and license notices. See [sources and terms](TERMS.md).
+The [31 compressed JSONL files](https://huggingface.co/datasets/mikali/EdgeCase-EHR/tree/main/cohort) form a single cohort of **4,831 encounters**. The dataset omits article bodies and supporting quotation fields. The [source references](https://huggingface.co/datasets/mikali/EdgeCase-EHR/resolve/main/credits.jsonl.gz) link to each article and record its copyright and license notices. See [sources and terms](TERMS.md).
 
 [prepare_cohort.py](prepare_cohort.py) reads the compressed files in `runs/data/cohort/` and writes `cohort.jsonl`. It checks for missing or duplicate cases, maps `case_report_pmcid` to `pmcid`, exposes the reference insights as `statements` and derives the three-character ICD-10-CM categories used in fine-tuning. The downloaded files stay intact, and the script stops if `cohort.jsonl` already exists. Git ignores `cohort.jsonl` and `runs/`.
-
-To use the subset, download it to its own folder and give the prepared file its own name.
-
-```bash
-hf download mikali/EdgeCase-EHR-BY-NC --repo-type dataset --include "cohort/*.jsonl.gz" --local-dir runs/data-by-nc
-python prepare_cohort.py --data runs/data-by-nc/cohort --cohort runs/cohort_by_nc.jsonl
-```
 
 ### Names in the code
 

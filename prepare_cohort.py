@@ -11,7 +11,8 @@ import zlib
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "runs/data/cohort"
 COHORT = ROOT / "cohort.jsonl"
-RELEASES = {31: 4831, 11: 1722}  # number of compressed files: number of encounters
+EXPECTED_PARTS = 31
+EXPECTED_ENCOUNTERS = 4831
 
 
 def read_part(path, icd_category):
@@ -40,17 +41,16 @@ def prepare(data, output):
     if output.exists():
         raise ValueError(f"{output} already exists. Move or delete it to prepare the cohort again.")
     parts = sorted(path for path in data.glob("*.jsonl.gz") if not path.name.startswith("."))
-    expected = RELEASES.get(len(parts))
-    if expected is None:
+    if len(parts) != EXPECTED_PARTS:
         raise ValueError(
             f"Found {len(parts)} compressed files in {data}. "
-            "Download all files from one dataset, and only that dataset, into this folder."
+            f"Download all {EXPECTED_PARTS} files from the EdgeCase-EHR cohort folder."
         )
     records = [row for part in parts for row in read_part(part, icd_category)]
     distinct = len({row["pmcid"] for row in records})
-    if len(records) != expected or distinct != expected:
+    if len(records) != EXPECTED_ENCOUNTERS or distinct != EXPECTED_ENCOUNTERS:
         raise ValueError(
-            f"Expected {expected:,} encounters and read {len(records):,} rows with "
+            f"Expected {EXPECTED_ENCOUNTERS:,} encounters and read {len(records):,} rows with "
             f"{distinct:,} different PMCIDs. Check the download for missing or repeated files."
         )
     with output.open("x", encoding="utf-8", newline="\n") as target:
