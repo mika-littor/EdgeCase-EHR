@@ -4,7 +4,7 @@
 
 *At the Edge of Medical Understanding: Benchmark for Prediction and Insight Generation on Anomalous Cases*
 
-EdgeCase-EHR contains **4,831 hospital encounters reconstructed from published case reports**. Each encounter pairs a discharge summary with clinical labels and reference insights.
+EdgeCase-EHR contains **hospital encounters reconstructed from published case reports**. Each encounter pairs a discharge summary with clinical labels and reference insights. We also include code for **continually updating the data as more published case reports come out**.
 
 | Question | What the model sees | What the evaluation uses |
 | --- | --- | --- |
