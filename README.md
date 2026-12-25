@@ -6,7 +6,7 @@ Mika Littor<sup>1</sup>, Aakanksha Naik<sup>2</sup>, Eric Horvitz<sup>3</sup>, T
 
 <sup>1</sup>The Hebrew University of Jerusalem, <sup>2</sup>Allen Institute for AI (Ai2), <sup>3</sup>Microsoft
 
-**[Paper](https://arxiv.org/abs/PLACEHOLDER)** | **[Project page](https://tomhoper.github.io/edgecase-ehr/)** | **[Dataset](https://huggingface.co/datasets/mikali/EdgeCase-EHR)** | **[Citation](#citation)**
+**[Paper](https://arxiv.org/abs/2612.41423)** | **[Project page](https://tomhoper.github.io/edgecase-ehr/)** | **[Dataset](https://huggingface.co/datasets/mikali/EdgeCase-EHR)** | **[Citation](#citation)**
 
 <p align="center">
   <img src="figures/figure1.png" width="620" alt="New case reports lie at the edge of clinical understanding. Case2EHR converts them into a knowledge base of EHR-style notes, outcomes and authors' insights, which is used to train and evaluate LLMs on outcome prediction and insight generation.">
@@ -205,7 +205,7 @@ Run `python build_submission.py --output ../EdgeCase-EHR.zip` to verify the chec
 @article{littor2026edge,
   title   = {At the Edge of Medical Understanding: Benchmark for Prediction and Insight Generation on Anomalous Cases},
   author  = {Littor, Mika and Naik, Aakanksha and Horvitz, Eric and Hope, Tom},
-  journal = {arXiv preprint arXiv:PLACEHOLDER},
+  journal = {arXiv preprint arXiv:2612.41423},
   year    = {2026}
 }
 ```
